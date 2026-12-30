@@ -40,6 +40,14 @@ Fields, rules and error catalogs are in each directory's generated `CAPABILITY.m
 npm install @miragari/async-exec @miragari/aigc-capabilities
 ```
 
+### GitHub builds
+
+```bash
+pnpm add "@miragari/aigc-capabilities@github:maoxinxin-xd/aigc-capabilities#dist"
+```
+
+After each push to `main`, GitHub Actions runs the release checks and publishes the compiled package to [`dist`](https://github.com/maoxinxin-xd/aigc-capabilities/tree/dist). Failed checks leave the previous build in place. Install peer dependencies as described above. Update the dependency explicitly and commit the lockfile to pick up a newer build. The package’s `gitHead` identifies its source commit. Stable npm releases remain independent.
+
 ```ts
 import { createExecutor, envSecrets, MemoryStore } from "@miragari/async-exec";
 import { capabilities } from "@miragari/aigc-capabilities";
