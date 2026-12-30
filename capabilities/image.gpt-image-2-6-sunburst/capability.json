@@ -2,14 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
   "schemaVersion": 1,
   "id": "image.gpt-image-2-6-sunburst",
-  "version": "3",
+  "version": "4",
   "status": "stable",
   "tags": [
     "image",
     "openai",
     "gpt-image"
   ],
-  "description": "GPT Image 2.6 Sunburst（OpenAI 官方直连，高精度旗舰版本，适合复杂细节与精细编辑）：文生图（/images/generations）与图生图/编辑（/images/edits，JSON 传图，最多 16 张参考图，可选蒙版）。同步返回 Base64 图片（data[].b64_json），不支持 response_format=url。",
+  "description": "GPT Image 2.6 Sunburst（OpenAI 官方直连，高精度旗舰版本，适合复杂细节与精细编辑）：文生图（/images/generations）与图生图/编辑（/images/edits，JSON 传图，最多 16 张参考图，可选蒙版）。支持标注编辑，以及需项目权限的 GIF 和 SVG。同步返回 data[].b64_json，不支持 response_format=url。",
   "config": {
     "BASE_URL": {
       "type": "string",
@@ -43,9 +43,20 @@
           "low",
           "medium",
           "high",
+          "xhigh",
+          "max",
           "auto"
         ],
         "description": "生成质量，缺省 auto。质量越高耗时与 token 费用越高。"
+      },
+      "complexity": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "description": "构图规划的计算量，与渲染质量 quality 独立。"
       },
       "background": {
         "type": "string",
@@ -93,8 +104,8 @@
       "safety_identifier": {
         "type": "string",
         "minLength": 1,
-        "maxLength": 64,
-        "description": "终端用户固定安全标识（≤64 字符，建议哈希值）。"
+        "maxLength": 128,
+        "description": "终端用户固定安全标识（≤128 字符，建议哈希值）。"
       }
     }
   },
@@ -126,7 +137,8 @@
       "example": {
         "prompt": "一只极简风格的红色陶瓷马克杯放在白色桌面上，棚拍柔光",
         "size": "1024x1024",
-        "quality": "medium",
+        "quality": "xhigh",
+        "complexity": "medium",
         "output_format": "png"
       }
     },
@@ -147,35 +159,71 @@
             "minItems": 1,
             "maxItems": 16,
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "image_url"
-              ],
-              "properties": {
-                "image_url": {
-                  "type": "string",
-                  "minLength": 1,
-                  "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "image_url"
+                  ],
+                  "properties": {
+                    "image_url": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "file_id"
+                  ],
+                  "properties": {
+                    "file_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "已上传的 OpenAI 文件 ID。"
+                    }
+                  }
                 }
-              }
+              ]
             },
-            "description": "参考图列表（1–16 张），每项为 { image_url }（公网 URL 或 data URL）。"
+            "description": "1–16 张参考图，每项提供 image_url（公网 URL 或 data URL）或 file_id。"
           },
           "mask": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "image_url"
-            ],
-            "properties": {
-              "image_url": {
-                "type": "string",
-                "minLength": 1,
-                "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "image_url"
+                ],
+                "properties": {
+                  "image_url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file_id"
+                ],
+                "properties": {
+                  "file_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "已上传的 OpenAI 文件 ID。"
+                  }
+                }
               }
-            },
-            "description": "可选蒙版图片（{ image_url }，带透明通道的 PNG，透明区域表示重绘区域，尺寸须与主图一致）。"
+            ],
+            "description": "可选蒙版图片（image_url 或 file_id，带透明通道的 PNG，透明区域表示重绘区域，尺寸须与主图一致）。"
           }
         }
       },
@@ -201,13 +249,387 @@
         "size": "1024x1024",
         "quality": "medium"
       }
+    },
+    "markup": {
+      "summary": "用透明 PNG 标注引导编辑",
+      "when": "在第一张参考图上叠加标注指示修改位置，不能与 mask 混用。",
+      "fixed": {
+        "_endpoint": "edits"
+      },
+      "input": {
+        "required": [
+          "prompt",
+          "images",
+          "markup"
+        ],
+        "properties": {
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "image_url"
+                  ],
+                  "properties": {
+                    "image_url": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "file_id"
+                  ],
+                  "properties": {
+                    "file_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "已上传的 OpenAI 文件 ID。"
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "1–16 张参考图，每项提供 image_url（公网 URL 或 data URL）或 file_id。"
+          },
+          "markup": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "image_url"
+                ],
+                "properties": {
+                  "image_url": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "file_id"
+                ],
+                "properties": {
+                  "file_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "已上传的 OpenAI 文件 ID。"
+                  }
+                }
+              }
+            ],
+            "description": "与第一张图方向校正后尺寸相同、包含透明像素的 PNG。"
+          }
+        }
+      },
+      "checks": [
+        {
+          "kind": "pixelArea",
+          "field": "size",
+          "min": 655360,
+          "max": 8294400,
+          "ratio": [
+            0.3333333333333333,
+            3
+          ]
+        }
+      ],
+      "example": {
+        "prompt": "把圈选的椅子改成蓝色",
+        "images": [
+          {
+            "file_id": "file-chair"
+          }
+        ],
+        "markup": {
+          "file_id": "file-annotation"
+        }
+      }
+    },
+    "gif": {
+      "summary": "文生动态 GIF（需要项目权限）。",
+      "when": "需要循环动图，参考图须为静态图。",
+      "omit": [
+        "output_format",
+        "output_compression",
+        "background"
+      ],
+      "fixed": {
+        "_endpoint": "generations",
+        "output_format": "gif"
+      },
+      "input": {
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "frame_count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 16,
+            "description": "帧数，缺省 9。"
+          },
+          "frame_duration_ms": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 2000,
+            "description": "单帧毫秒数，缺省 200，按 10 毫秒取整。"
+          }
+        }
+      },
+      "example": {
+        "prompt": "一颗星星循环闪烁",
+        "frame_count": 9,
+        "frame_duration_ms": 200
+      }
+    },
+    "gif_edit": {
+      "summary": "参考图生成动态 GIF（需要项目权限）。",
+      "when": "需要循环动图，参考图须为静态图。",
+      "omit": [
+        "output_format",
+        "output_compression",
+        "background"
+      ],
+      "fixed": {
+        "_endpoint": "edits",
+        "output_format": "gif"
+      },
+      "input": {
+        "required": [
+          "prompt",
+          "images"
+        ],
+        "properties": {
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "image_url"
+                  ],
+                  "properties": {
+                    "image_url": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "file_id"
+                  ],
+                  "properties": {
+                    "file_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "已上传的 OpenAI 文件 ID。"
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "1–16 张参考图，每项提供 image_url（公网 URL 或 data URL）或 file_id。"
+          },
+          "frame_count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 16,
+            "description": "帧数，缺省 9。"
+          },
+          "frame_duration_ms": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 2000,
+            "description": "单帧毫秒数，缺省 200，按 10 毫秒取整。"
+          }
+        }
+      },
+      "example": {
+        "prompt": "一颗星星循环闪烁",
+        "images": [
+          {
+            "image_url": "https://example.com/icon.png"
+          }
+        ],
+        "frame_count": 9,
+        "frame_duration_ms": 200
+      }
+    },
+    "svg": {
+      "summary": "文生矢量 SVG（需要项目权限）。",
+      "when": "需要可编辑矢量图，输入为栅格图。",
+      "omit": [
+        "output_format",
+        "output_compression",
+        "background",
+        "n"
+      ],
+      "fixed": {
+        "_endpoint": "generations",
+        "output_format": "svg",
+        "n": 1
+      },
+      "input": {
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "svg": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model"
+            ],
+            "description": "仅项目开启 SVG 作者模型选择时提供。",
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "description": "项目获准使用的 SVG 作者模型名。"
+              }
+            }
+          }
+        }
+      },
+      "example": {
+        "prompt": "双色山峰图标，轮廓清晰"
+      }
+    },
+    "svg_edit": {
+      "summary": "参考图生成矢量 SVG（需要项目权限）。",
+      "when": "需要可编辑矢量图，输入为栅格图。",
+      "omit": [
+        "output_format",
+        "output_compression",
+        "background",
+        "n"
+      ],
+      "fixed": {
+        "_endpoint": "edits",
+        "output_format": "svg",
+        "n": 1
+      },
+      "input": {
+        "required": [
+          "prompt",
+          "images"
+        ],
+        "properties": {
+          "images": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "image_url"
+                  ],
+                  "properties": {
+                    "image_url": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "公网可访问的图片 URL，或 `data:image/<png|jpeg|webp>;base64,<data>`。"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "file_id"
+                  ],
+                  "properties": {
+                    "file_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "已上传的 OpenAI 文件 ID。"
+                    }
+                  }
+                }
+              ]
+            },
+            "description": "1–16 张参考图，每项提供 image_url（公网 URL 或 data URL）或 file_id。"
+          },
+          "svg": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model"
+            ],
+            "description": "仅项目开启 SVG 作者模型选择时提供。",
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "description": "项目获准使用的 SVG 作者模型名。"
+              }
+            }
+          }
+        }
+      },
+      "example": {
+        "prompt": "双色山峰图标，轮廓清晰",
+        "images": [
+          {
+            "image_url": "https://example.com/icon.png"
+          }
+        ]
+      }
     }
   },
   "rules": [
     {
+      "text": "GIF 和 SVG 需要相应项目权限。GIF 帧数、尺寸和份数共享像素预算。SVG 仅单份。标注和硬蒙版互斥。",
+      "enforcedBy": "upstream",
+      "evidence": [
+        "https://developers.openai.com/api/docs/guides/image-generation/",
+        "https://developers.openai.com/api/reference/resources/images/methods/edit/"
+      ]
+    },
+    {
+      "text": "2.6 两款均支持 xhigh、max 质量和独立的 complexity。编辑输入和蒙版各选 image_url 或 file_id。",
+      "enforcedBy": "sdk",
+      "evidence": [
+        "https://developers.openai.com/api/reference/resources/images/methods/generate/",
+        "https://developers.openai.com/api/reference/resources/images/methods/edit/",
+        "test/vendor-refresh.test.ts"
+      ]
+    },
+    {
       "text": "自定义 size 的总像素在 655360–8294400 之间、长短边比不超过 3:1（SDK 通过 pixelArea 预检）；此外宽和高必须都是 16 的倍数且单边 ≤ 3840（由上游检查）。",
       "fields": [
         "size"
+      ],
+      "scenarios": [
+        "generate",
+        "edit",
+        "markup"
       ],
       "enforcedBy": "sdk",
       "verified": "2026-12-03",
@@ -221,6 +643,11 @@
       "fields": [
         "background",
         "output_format"
+      ],
+      "scenarios": [
+        "generate",
+        "edit",
+        "markup"
       ],
       "enforcedBy": "upstream",
       "verified": "2026-12-03",
@@ -237,7 +664,7 @@
       ]
     },
     {
-      "text": "本地二进制上传（multipart/form-data）与流式部分图（stream / partial_images）暂未纳入本定义；edit 场景使用 JSON 方式传入公网 URL 或 data URL。",
+      "text": "本地二进制上传（multipart/form-data）与流式部分图（stream / partial_images）暂未纳入本定义；edit 场景使用 JSON 方式传入公网 URL、data URL 或 file_id。",
       "enforcedBy": "none",
       "evidence": [
         "https://platform.openai.com/docs/api-reference/images"
@@ -333,8 +760,13 @@
         "prompt": "{{input.prompt}}",
         "images": "{{input.images?}}",
         "mask": "{{input.mask?}}",
+        "markup": "{{input.markup?}}",
+        "frame_count": "{{input.frame_count?}}",
+        "frame_duration_ms": "{{input.frame_duration_ms?}}",
+        "svg": "{{input.svg?}}",
         "size": "{{input.size?}}",
         "quality": "{{input.quality?}}",
+        "complexity": "{{input.complexity?}}",
         "background": "{{input.background?}}",
         "output_format": "{{input.output_format?}}",
         "output_compression": "{{input.output_compression?}}",

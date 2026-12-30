@@ -27,7 +27,7 @@
 |---|---|
 | 注册静态检查、生成物同步 | ✅ |
 | 离线：请求形状、场景边界、官方错误码映射、429 / 5xx 策略（`test/seedream-pro.test.ts`，响应按官方示例） | ✅ |
-| 真实调用 | ⏳ 尚未进行，所以 `status: experimental`、没有 `verified` |
+| 真实调用 | 2026-12-03 已验证文生图、单图编辑、RGBA 和拆层，详见 [历史固件](fixtures/)。本轮仅做离线核对。 |
 
 复跑真实调用（**会产生费用**）：
 
@@ -37,7 +37,7 @@ ARK_API_KEY=… npm run live:seedream-pro -- E       # 不计费：参考图地�
 DUMP_DIR=capabilities/image.seedream-5-pro/fixtures ARK_API_KEY=… npm run live:seedream-pro   # 同时存脱敏固件
 ```
 
-真实调用通过后：把固件放进 `fixtures/`，给 `upstream` 规则补 `verified` 与证据，定义加 `verified`，状态改为 `stable`。
+新场景获得授权并验证后，再补充脱敏固件与对应规则的证据。
 
 ### 和旧版（经 Cindy LLM 网关）的区别
 
@@ -45,7 +45,7 @@ DUMP_DIR=capabilities/image.seedream-5-pro/fixtures ARK_API_KEY=… npm run live
 
 | | 网关版（已归档） | 直连版（本目录） |
 |---|---|---|
-| 地址 / 密钥 | `llm-api.cindy.com.cn/volcengine/api/v3/…`，`CINDY_LLM_API_KEY` | 方舟官方地址，`ARK_API_KEY` |
+| 地址 / 密钥 | 归档网关地址，`CINDY_LLM_API_KEY` | 方舟官方地址，`ARK_API_KEY` |
 | 模型 | 网关别名 `bytedance-seed/seedream-5-pro`，作为入参 `model` | 官方 ID，由定义固定 |
 | 图层拆分的 `size` | 网关不接受 `auto` | 官方支持 `auto`，且是缺省值 |
 | 错误 | 网关自己的错误形态（如 `4000001`） | 官方错误码（`InputImageSensitiveContentDetected.PrivacyInformation`、`ModelNotOpen` 等） |

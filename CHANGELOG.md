@@ -2,6 +2,12 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/)，版本号遵循 [SemVer](https://semver.org/)（0.x 阶段次版本号可能包含不兼容变更）。
 
+## [Unreleased]
+
+- 在原有 9 家服务商下新增 25 项实验能力，保留原 18 个 ID。新增 Gemini Nano Banana 3 / Flash Lite Image、Seedream 5.0 Flash、Seedance 2.6 / Flash、Qwen Image 3.0、Wan 2.7 Image 与 3.0 Video / Prime、Kling 四个版本、MiniMax H3 六个版本、ElevenLabs V4 Turbo、Tripo P2 和 SunoAPI.org 四个 V6 变体。
+- 同步 17 个旧定义。GPT Image 2.6 增加文件引用、标注、GIF 与 SVG 场景，Wan 2.7 增加续写，H3 增加单尾帧。Kling V3 保留原 JWT 接口。
+- 迁移注意事项包括 Seedream 5.5 的 UHD 像素写法、Gemini 纯 Base64、Tripo 图生模型入参、Suno 模式限制。详见[逐厂商证据与迁移清单](https://github.com/xindong/aigc-capabilities/blob/main/docs/VENDOR_REFRESH_2026-12-29.md)。本次只做离线验证，GitHub 快速通道按提交锁定，npm 版本另行发布。
+
 ## [0.3.0] — 2026-12-16
 
 ### 新增能力 / Added Capabilities
@@ -33,7 +39,7 @@
 
 - **火山方舟 Seedream 5.5**：`image.seedream-5-5`（`doubao-seedream-5-5-261028`，支持 `generate` / `layers` / `rgba`、`4K` 与 `layer_decomposition_options`），已完成官方直连实测并升为 `stable`。
 - **OpenAI GPT Image 2.6**：`image.gpt-image-2-6-sunburst`、`image.gpt-image-2-6-flare`（`generate` `/images/generations` + `edit` `/images/edits` JSON），已完成官方直连实测并升为 `stable`。
-- **Google Gemini**：`image.gemini-3-pro-image`、`image.gemini-3-1-flash-image`（标准 Gemini `/v1beta/models/<model>:generateContent` 协议 + `x-goog-api-key` 请求头，支持覆盖 `BASE_URL` 走兼容代理），已通过 `baidu_sg` 代理完成文生图与图生图实测并升为 `stable`。
+- **Google Gemini**：`image.gemini-3-pro-image`、`image.gemini-3-1-flash-image`（标准 Gemini `/v1beta/models/<model>:generateContent` 协议 + `x-goog-api-key` 请求头，支持覆盖 `BASE_URL` 走兼容代理），已通过兼容代理完成文生图与图生图实测并升为 `stable`。
 - **阿里云百炼 DashScope**：`image.qwen-image-3-pro`、`image.wan-2-7-image-pro`、`video.wan-2-7-t2v`、`video.wan-2-7-i2v`，全部采用最新 2.7/3.0 模型完成官方直连实测与边界探测并升为 `stable`（`wan2.7-t2v` 采用 `resolution` + `ratio`，`wan2.7-i2v` 采用 `input.media` 首尾帧/音频驱动结构）。
 - **可灵 Kling**：`video.kling-v3`（`text` / `image` 场景，支持 HS256 JWT `KLING_TOKEN` 与 3–15 秒、std/pro/master/4k、sound），已完成新加坡节点直连实测并升为 `stable`。
 - **MiniMax**：`video.minimax-h3`（海螺 3 `MiniMax-H3`，新版 `/v2/video_generation` + `/v2/query/video_generation/{task_id}` 协议，支持 `text` 与多模态 `content[]` 参考、480P/768P/2K、4–15 秒，轮询直接返回视频 URL），已完成官方直连实测并升为 `stable`。

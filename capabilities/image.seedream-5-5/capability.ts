@@ -7,11 +7,11 @@ import { IMAGES_PATH } from "../image.seedream-5-pro/capability.js";
  * 能力：Seedream 5.5（火山方舟，直连官方接口）—— 最新旗舰生图、多图融合、图层拆分（支持 layer_decomposition_options）与图生透明。
  */
 export const SEEDREAM_5_5_MODEL = "doubao-seedream-5-5-261028";
-const DOC_API = "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api";
+const DOC_API = "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh";
 const TEST = "test/seedream-5-5.test.ts";
 
-const TIERS = ["1K", "1.5K", "2K", "4K"];
-const PIXELS = { min: 921_600, max: 16_777_216, ratio: [1 / 16, 16] as [number, number] };
+const TIERS = ["1K", "1.5K", "2K"];
+const PIXELS = { min: 921_600, max: 8_294_400, ratio: [1 / 16, 16] as [number, number] };
 
 const images = (max: number, doc: string): JsonSchema => ({
   type: ["string", "array"],
@@ -26,7 +26,7 @@ export const seedream55 = defineCapability({
   $schema: CAPABILITY_SCHEMA_URL,
   schemaVersion: 1,
   id: "image.seedream-5-5",
-  version: "2",
+  version: "3",
   status: "stable",
   tags: ["image", "seedream", "volcengine"],
   verified: {
@@ -39,7 +39,7 @@ export const seedream55 = defineCapability({
     ],
   },
   description:
-    "Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文生图、图生图/多图（≤10 张）融合、图层拆分（支持 5.5 专属 layer_decomposition_options 精细控制最大层数与文字识别）与图生透明 RGBA。" +
+    "Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文生图、图生图/多图（≤10 张）融合、图层拆分（支持 5.5 专属 layer_decomposition_options 精细控制最大层数与文字识别）与文生或图生透明 RGBA。" +
     "同步返回；图片链接 24 小时有效，请及时转存。",
 
   config: {
@@ -62,7 +62,7 @@ export const seedream55 = defineCapability({
         type: "object",
         description: "提示词优化配置。",
         properties: {
-          mode: { type: "string", enum: ["standard", "fast"], description: "standard（缺省）或 fast。" },
+          mode: { type: "string", enum: ["standard"], description: "5.5 仅支持 standard。" },
         },
       },
       response_format: {
@@ -94,14 +94,14 @@ export const seedream55 = defineCapability({
           image: images(10, "参考图（公网 URL 或 data URL），最多 10 张；不传即文生图。"),
           size: {
             type: "string",
-            pattern: "^(1K|1\\.5K|2K|4K|[1-9][0-9]{2,4}x[1-9][0-9]{2,4})$",
-            description: "输出尺寸：档位 1K / 1.5K / 2K / 4K 或 宽x高 像素。",
+            pattern: "^(1K|1\\.5K|2K|[1-9][0-9]{2,4}x[1-9][0-9]{2,4})$",
+            description: "输出尺寸：档位 1K / 1.5K / 2K 或 宽x高 像素（921600–8294400，4K UHD 请写 3840x2160）。",
           },
-          output_format: { type: "string", enum: ["png", "jpeg"], description: "输出格式，缺省 jpeg。" },
+          output_format: { type: "string", enum: ["png", "jpeg"], description: "输出格式，缺省 png。" },
         },
       },
       checks: [{ kind: "pixelArea", field: "size", ...PIXELS }],
-      example: { prompt: "一只极简风格的陶瓷小猫摆件放在木桌上，柔和自然光", size: "2K" },
+      example: { prompt: "一只极简风格的陶瓷小猫摆件放在木桌上，柔和自然光", size: "3840x2160" },
     },
     layers: {
       summary: "图层拆分：把一张图拆成底图 + 多个透明 PNG 图层，支持 5.5 专属 layer_decomposition_options。",
@@ -112,8 +112,8 @@ export const seedream55 = defineCapability({
         properties: {
           prompt: { type: "string", minLength: 1, description: "可选拆分元素说明。" },
           image: images(1, "必须恰好 1 张输入图（png/jpeg）。"),
-          size: { type: "string", enum: [...TIERS, "auto"], description: "档位 1K / 1.5K / 2K / 4K 或 auto（缺省）。" },
-          output_format: { type: "string", enum: ["png", "jpeg"], description: "底图格式，缺省 jpeg；图层恒为 png。" },
+          size: { type: "string", enum: [...TIERS, "auto"], description: "档位 1K / 1.5K / 2K 或 auto（缺省）。" },
+          output_format: { type: "string", enum: ["png", "jpeg"], description: "底图格式，缺省 png；图层恒为 png。" },
           layer_decomposition_options: {
             type: "object",
             additionalProperties: false,
@@ -133,20 +133,20 @@ export const seedream55 = defineCapability({
       },
     },
     rgba: {
-      summary: "图生透明：输出带透明通道的 PNG（RGBA）。",
+      summary: "文生或图生透明：输出带透明通道的 PNG（RGBA）。",
       when: "需要透明背景素材（贴纸、图标、抠图主体）时用。",
       fixed: { background: "transparent" },
       input: {
-        required: ["prompt", "image"],
+        required: ["prompt"],
         properties: {
           prompt: { type: "string", minLength: 1, description: "提示词（必填）。" },
-          image: images(1, "必须恰好 1 张带透明通道的输入图。"),
+          image: images(10, "可选 1–10 张参考图，省略时文生透明。"),
           size: {
             type: "string",
-            pattern: "^(1K|1\\.5K|2K|4K|[1-9][0-9]{2,4}x[1-9][0-9]{2,4})$",
+            pattern: "^(1K|1\\.5K|2K|[1-9][0-9]{2,4}x[1-9][0-9]{2,4})$",
             description: "输出尺寸档位或 宽x高 像素。",
           },
-          output_format: { type: "string", enum: ["png"], description: "透明输出仅支持 png。" },
+          output_format: { type: "string", enum: ["png"], default: "png", description: "透明输出仅支持 png。" },
         },
       },
       checks: [{ kind: "pixelArea", field: "size", ...PIXELS }],
@@ -189,6 +189,11 @@ export const seedream55 = defineCapability({
   },
 
   rules: [
+    {
+      text: "生成和 RGBA 支持 1K、1.5K、2K 或自定义 921600–8294400 像素，4K UHD 用 3840x2160。RGBA 可不传图，最多 10 张。拆层只允许档位或 auto。",
+      enforcedBy: "sdk",
+      evidence: [DOC_API, "test/vendor-refresh.test.ts"],
+    },
     {
       text: "Seedream 5.5 支持 layer_decomposition_options（仅 layers 场景），不支持 4.0 的组图（sequential_image_generation*）与流式（stream）。",
       enforcedBy: "sdk",

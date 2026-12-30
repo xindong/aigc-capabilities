@@ -5,10 +5,10 @@ import { BASE_URL_PATTERN } from "./ark.js";
 export const DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/api/v1";
 
 export const DASHSCOPE_DOCS = {
-  qwenImage: "https://help.aliyun.com/zh/model-studio/qwen-image-api",
-  wanImage: "https://help.aliyun.com/zh/model-studio/wan2-7-image-api-reference",
+  qwenImage: "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference",
+  wanImage: "https://help.aliyun.com/zh/model-studio/wan-image-generation-and-editing-api-reference",
   wanVideo: "https://help.aliyun.com/zh/model-studio/text-to-video-api-reference",
-  wanI2v: "https://help.aliyun.com/zh/model-studio/image-to-video-api-reference",
+  wanI2v: "https://help.aliyun.com/zh/model-studio/image-to-video-general-api-reference",
   errors: "https://help.aliyun.com/zh/model-studio/error-code",
 };
 

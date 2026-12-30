@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
   "schemaVersion": 1,
   "id": "image.gemini-nano-banana-2-1",
-  "version": "2",
+  "version": "3",
   "status": "experimental",
   "tags": [
     "image",
@@ -95,6 +95,7 @@
                           "data": {
                             "type": "string",
                             "minLength": 1,
+                            "pattern": "^(?![dD][aA][tT][aA]:)",
                             "description": "纯 Base64 图片数据（不带 data:image/...;base64, 前缀）。"
                           }
                         }
@@ -293,7 +294,7 @@
       ]
     },
     {
-      "text": "imageConfig.aspectRatio 仅允许 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 / 1:8 / 8:1，imageConfig.imageSize 仅允许 1K / 2K / 4K（Pro 实测不支持 512）；inlineData.data 必须是纯 Base64（不带 data:image/...;base64, 前缀）。",
+      "text": "imageConfig.aspectRatio 仅允许 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 / 1:8 / 8:1，imageConfig.imageSize 仅允许 1K / 2K / 4K；inlineData.data 拒绝 data URI 前缀，编码内容由上游检查。",
       "fields": [
         "contents",
         "generationConfig"
@@ -301,8 +302,9 @@
       "enforcedBy": "sdk",
       "evidence": [
         "https://ai.google.dev/gemini-api/docs/image-generation",
-        "capabilities/image.gemini-3-pro-image/fixtures/error-invalid-argument.json",
-        "test/gemini-image.test.ts"
+        "https://ai.google.dev/gemini-api/docs/models/gemini-nano-banana-2.1",
+        "test/gemini-image.test.ts",
+        "test/vendor-refresh.test.ts"
       ]
     },
     {
@@ -418,6 +420,27 @@
     "notes": [
       "按输入文本/图像 token、思考 token 与输出图像 token 计费，详见 usageMetadata"
     ]
+  },
+  "x-example": {
+    "contents": [
+      {
+        "role": "user",
+        "parts": [
+          {
+            "text": "画一枚蓝色珐琅山峰徽章"
+          }
+        ]
+      }
+    ],
+    "generationConfig": {
+      "responseModalities": [
+        "IMAGE"
+      ],
+      "imageConfig": {
+        "aspectRatio": "1:1",
+        "imageSize": "1K"
+      }
+    }
   },
   "x-model": "gemini-nano-banana-2.1"
 }

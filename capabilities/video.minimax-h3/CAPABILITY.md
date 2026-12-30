@@ -2,9 +2,9 @@
 
 # video.minimax-h3
 
-版本 `2` · 状态 `stable` · 标签 `video` `minimax` `hailuo` `h3`
+版本 `3` · 状态 `stable` · 标签 `video` `minimax` `hailuo` `h3`
 
-MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频生成，支持文生视频、首帧 / 首尾帧与多模态参考（图片 ≤9、视频 ≤3、音频 ≤3），输出 480P / 768P / 2K、4–15 秒带原生立体声视频。异步任务，查询接口直接返回 MP4 下载链接与用量明细。
+MiniMax-H3（MiniMax 官方 v2）：文生、首帧、尾帧、首尾帧与参考视频，支持 480P / 768P / 2K，4–15 秒，可关闭声音。异步任务，查询接口直接返回 MP4 下载链接与用量明细。
 
 ## 场景
 
@@ -12,6 +12,7 @@ MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频�
 |---|---|---|---|---|
 | `video.minimax-h3#text` | 文生视频：仅用文本提示词（需指定具体画幅比例，不能用 adaptive）。 | 无参考素材、纯文字生视频时用。 | `content` `ratio` | — |
 | `video.minimax-h3#first_frame` | 首帧生视频：指定 1 张首帧图 + 文本提示词（画幅跟随首帧，ratio 固定 adaptive）。 | 要求视频从指定第一帧出发时用。 | `content` | `ratio: "adaptive"` |
+| `video.minimax-h3#last_frame` | 尾帧生视频：指定 1 张尾帧图 + 文本提示词（画幅跟随尾帧，ratio 固定 adaptive）。 | 要求视频以指定图片结束时用。 | `content` | `ratio: "adaptive"` |
 | `video.minimax-h3#first_last_frame` | 首尾帧生视频：指定首帧图、尾帧图与文本提示词（ratio 固定 adaptive）。 | 需要严格控制开头与结尾画面过渡时用。 | `content` | `ratio: "adaptive"` |
 | `video.minimax-h3#reference` | 全模态参考生视频：结合参考图（≤9）、参考视频（≤3）、参考音频（≤3）与提示词。 | 需要参考主体形象、运镜或音色生成视频时用。 | `content` | — |
 
@@ -21,9 +22,10 @@ MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频�
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 输出分辨率档位：480P / 768P / 2K，缺省 768P。 |
+| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 分辨率 480P / 768P / 2K，缺省 768P。 |
 | `duration` | integer |  | 视频时长 4–15 秒（整数），缺省 5。 |
 | `ratio` | enum: "16:9" \| "4:3" \| "1:1" \| "3:4" \| "9:16" \| "21:9" | 是 | 文生视频必须指定具体比例（不支持 adaptive），缺省 16:9。 |
+| `generate_audio` | boolean |  | 是否输出音轨，官方缺省 true。 |
 | `callback_url` | string (pattern) |  | 可选任务状态 Webhook 回调地址。 |
 | `content` | array | 是 | 恰好 1 个文本元素。 |
 
@@ -49,8 +51,9 @@ MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频�
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 输出分辨率档位：480P / 768P / 2K，缺省 768P。 |
+| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 分辨率 480P / 768P / 2K，缺省 768P。 |
 | `duration` | integer |  | 视频时长 4–15 秒（整数），缺省 5。 |
+| `generate_audio` | boolean |  | 是否输出音轨，官方缺省 true。 |
 | `callback_url` | string (pattern) |  | 可选任务状态 Webhook 回调地址。 |
 | `content` | array | 是 | 1 个文本提示词 + 1 张 role=first_frame 的首帧图片。 |
 
@@ -81,14 +84,54 @@ MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频�
 }
 ```
 
+### last_frame
+
+尾帧生视频：指定 1 张尾帧图 + 文本提示词（画幅跟随尾帧，ratio 固定 adaptive）。
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 分辨率 480P / 768P / 2K，缺省 768P。 |
+| `duration` | integer |  | 视频时长 4–15 秒（整数），缺省 5。 |
+| `generate_audio` | boolean |  | 是否输出音轨，官方缺省 true。 |
+| `callback_url` | string (pattern) |  | 可选任务状态 Webhook 回调地址。 |
+| `content` | array | 是 | 1 个文本提示词 + 1 张 role=last_frame 的尾帧图片。 |
+
+检查：
+
+- `count` `content`：text prompts 1–1 个
+- `count` `content`：last-frame images 1–1 个
+
+示例：
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "镜头缓缓推进，微风轻拂树叶"
+    },
+    {
+      "type": "image_url",
+      "image_url": {
+        "url": "https://example.com/last.png"
+      },
+      "role": "last_frame"
+    }
+  ],
+  "resolution": "768P",
+  "duration": 5
+}
+```
+
 ### first_last_frame
 
 首尾帧生视频：指定首帧图、尾帧图与文本提示词（ratio 固定 adaptive）。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 输出分辨率档位：480P / 768P / 2K，缺省 768P。 |
+| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 分辨率 480P / 768P / 2K，缺省 768P。 |
 | `duration` | integer |  | 视频时长 4–15 秒（整数），缺省 5。 |
+| `generate_audio` | boolean |  | 是否输出音轨，官方缺省 true。 |
 | `callback_url` | string (pattern) |  | 可选任务状态 Webhook 回调地址。 |
 | `content` | array | 是 | 1 个文本提示词 + 1 张 first_frame + 1 张 last_frame 图片。 |
 
@@ -133,11 +176,12 @@ MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频�
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 输出分辨率档位：480P / 768P / 2K，缺省 768P。 |
+| `resolution` | enum: "480P" \| "768P" \| "2K" |  | 分辨率 480P / 768P / 2K，缺省 768P。 |
 | `duration` | integer |  | 视频时长 4–15 秒（整数），缺省 5。 |
 | `ratio` | enum: "16:9" \| "4:3" \| "1:1" \| "3:4" \| "9:16" \| "21:9" \| "adaptive" |  | 画幅比例：16:9 / 4:3 / 1:1 / 3:4 / 9:16 / 21:9 / adaptive。 |
+| `generate_audio` | boolean |  | 是否输出音轨，官方缺省 true。 |
 | `callback_url` | string (pattern) |  | 可选任务状态 Webhook 回调地址。 |
-| `content` | array | 是 | 1 个文本提示词 + 至少 1 个参考素材（图片 ≤9、视频 ≤3、音频 ≤3）。 |
+| `content` | array | 是 | 1 个文本提示词 + 1–12 个参考素材（图片 ≤9、视频 ≤3、音频 ≤3）。 |
 
 检查：
 
@@ -188,8 +232,8 @@ MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频�
 
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
-| MiniMax-H3 必须使用 /v2/video_generation 与 /v2/query/video_generation/{task_id} 端点；duration 为 4–15 秒，resolution 为 480P / 768P / 2K，ratio 允许 16:9 / 4:3 / 1:1 / 3:4 / 9:16 / 21:9 / adaptive（均由 SDK 预检并通过上游 400 探测证实）。 | 字段 duration、resolution、ratio | SDK（提交时校验） | 2026-12-03 |
-| 不可访问的参考媒体 URL 在提交时会被受理，随后在异步执行阶段失败（task.status=failed，error.code=2013）。 | 字段 content | 上游（可能计费） | 2026-12-03 |
+| 输出 480P/768P/2K、4–15 秒。参考图、视频、音频分别最多 9、3、3 份，合计最多 12 份。文生视频须指定具体比例。 | 字段 content、duration、resolution | SDK（提交时校验） |  |
+| 参考视频和音频各自总时长不超过 15 秒。必须可下载，提交成功后仍可能因媒体问题异步失败。 | 字段 content | 上游（可能计费） |  |
 
 ## 错误目录
 
@@ -198,7 +242,7 @@ MiniMax H3（海螺 3，官方 v2 接口直连）：新一代全模态音视频�
 | id | 匹配 | 范围 | 建议动作 | 说明 |
 |---|---|---|---|---|
 | `invalid-media` | regex /hostname resolution failed\|download.*fail\|invalid.*url/ | 全部 | `fix_input` | 参考图片/视频/音频无法访问：检查 URL 是否公网可达、未过期。 |
-| `invalid-params` | contains "2013" | 全部 | `fix_input` | MiniMax v2 参数非法（2013）：检查 content 元素、duration（4–15）、resolution（480P/768P/2K）或 ratio。 |
+| `invalid-params` | contains "2013" | 全部 | `fix_input` | MiniMax v2 参数非法（2013）：检查 content 元素、当前型号的 duration、resolution或 ratio。 |
 | `content-safety` | regex /1026\|1027\|sensitive\|risk/ | 全部 | `fix_input` | 提示词或参考素材未通过内容安全审核，请调整后重试。 |
 | `insufficient-balance` | regex /1008\|insufficient balance/ | 全部 | `ask_user` 不要重提 | MiniMax 账户余额不足，请先充值。 |
 | `rate-limited` | status 429 | 全部 | `wait` | 触发 MiniMax 限流或并发上限。SDK 已退避重试，仍失败请稍后再试。 |

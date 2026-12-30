@@ -1,0 +1,318 @@
+{
+  "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
+  "schemaVersion": 1,
+  "id": "image.wan-2-7-image",
+  "version": "1",
+  "status": "experimental",
+  "tags": [
+    "image",
+    "wan",
+    "dashscope",
+    "aliyun"
+  ],
+  "description": "wan2.7-image（阿里云百炼 DashScope 直连）：单轮文生图、多图编辑，同步返回下载地址，有效期 24 小时。按出图张数计费。",
+  "config": {
+    "BASE_URL": {
+      "type": "string",
+      "default": "https://dashscope.aliyuncs.com/api/v1",
+      "pattern": "^https?://[^\\s?#]*[^/\\s?#]$",
+      "description": "阿里云百炼 DashScope API 的 base URL（含 /api/v1，不带结尾斜杠）。"
+    }
+  },
+  "secrets": {
+    "DASHSCOPE_API_KEY": {
+      "description": "阿里云百炼 DashScope API Key（Bearer token）。"
+    }
+  },
+  "input": {
+    "type": "object",
+    "required": [
+      "messages"
+    ],
+    "properties": {
+      "messages": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "role",
+            "content"
+          ],
+          "properties": {
+            "role": {
+              "const": "user"
+            },
+            "content": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 10,
+              "contains": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "文本提示词或编辑指令。"
+                  }
+                }
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "text"
+                    ],
+                    "properties": {
+                      "type": {
+                        "const": "text"
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "文本提示词或编辑指令。"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "image"
+                    ],
+                    "properties": {
+                      "type": {
+                        "const": "image"
+                      },
+                      "image": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "参考图片公网 URL 或 Base64 data URL。"
+                      }
+                    }
+                  }
+                ]
+              },
+              "description": "内容列表：可包含文本 { text } 与 0 或多张参考图 { image }。"
+            }
+          }
+        },
+        "description": "单轮用户消息列表（含提示词与可选参考图）。"
+      },
+      "size": {
+        "type": "string",
+        "pattern": "^(1K|2K|[1-9][0-9]{2,3}\\*[1-9][0-9]{2,3})$",
+        "description": "档位 1K / 2K 或宽*高，最多 2048² 像素。"
+      },
+      "n": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "description": "生成张数 1–4，缺省 1。"
+      },
+      "color_palette": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 10,
+        "description": "指定 3–10 种颜色，占比之和须为 100%。",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hex",
+            "ratio"
+          ],
+          "properties": {
+            "hex": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "description": "十六进制色值。"
+            },
+            "ratio": {
+              "type": "string",
+              "pattern": "^(100[.]00|[0-9]{1,2}[.][0-9]{2})%$",
+              "description": "百分比，保留两位小数。"
+            }
+          }
+        }
+      },
+      "thinking_mode": {
+        "type": "boolean",
+        "description": "是否开启推理思考模式（提升复杂指令理解，耗时略增）。"
+      },
+      "watermark": {
+        "type": "boolean",
+        "default": false,
+        "description": "是否添加水印，本定义缺省 false。"
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647,
+        "description": "随机种子（0–2147483647）。"
+      }
+    }
+  },
+  "rules": [
+    {
+      "text": "每次输入 0–9 张参考图。思考模式仅在非组图且没有参考图时生效。4K 仅 Pro 非组图文生图可用，编辑最高 2K。",
+      "enforcedBy": "upstream",
+      "evidence": [
+        "https://help.aliyun.com/zh/model-studio/wan-image-generation-and-editing-api-reference"
+      ]
+    },
+    {
+      "text": "独立出图 1–4 张。尺寸档位按型号区分，自定义尺寸使用星号分隔。",
+      "enforcedBy": "sdk",
+      "evidence": [
+        "https://help.aliyun.com/zh/model-studio/wan-image-generation-and-editing-api-reference",
+        "test/vendor-refresh.test.ts"
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "id": "invalid-image",
+      "match": {
+        "regex": "URL hostname cannot be resolved|Failed to download image|Failed to establish a new connection|InvalidURL"
+      },
+      "hint": "参考图片或媒体 URL 无法下载：检查链接是否公网可访问、是否过期或域名拼写错误。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "content-safety",
+      "match": {
+        "regex": "DataInspectionFailed|InputDataInspectionFailed|OutputDataInspectionFailed"
+      },
+      "hint": "输入或输出未通过阿里云内容安全审核。修改提示词或参考素材后再试。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "invalid-parameter",
+      "match": {
+        "contains": "InvalidParameter"
+      },
+      "hint": "请求参数不合法：检查 size（使用星号 width*height）、duration、n 或图片格式限制。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "account-overdue",
+      "match": {
+        "regex": "Arrearage|AllocationQuota\\.FreeTierOnly"
+      },
+      "hint": "阿里云百炼账户欠费或免费额度已用尽：请到控制台充值或开通按量付费。",
+      "nextAction": "ask_user",
+      "retryable": false
+    },
+    {
+      "id": "rate-limited",
+      "match": {
+        "status": 429
+      },
+      "hint": "触发百炼限流（Throttling）。SDK 已退避重试，仍失败请稍后再试或提高配额。",
+      "nextAction": "wait"
+    },
+    {
+      "id": "auth",
+      "match": {
+        "status": [
+          401,
+          403
+        ]
+      },
+      "hint": "DASHSCOPE_API_KEY 无效、过期或无权访问该模型：检查百炼控制台 API Key 与地域（北京/新加坡密钥不通用）。",
+      "nextAction": "ask_user"
+    },
+    {
+      "id": "outcome-unknown",
+      "match": {
+        "status": [
+          500,
+          502,
+          503,
+          504
+        ]
+      },
+      "hint": "结果不明：任务可能已受理并计费。不要自动重发，请到百炼控制台核对任务状态后再用 resolve() 结单。"
+    }
+  ],
+  "execution": {
+    "driver": "http",
+    "submit": {
+      "method": "POST",
+      "url": "{{config.BASE_URL}}/services/aigc/multimodal-generation/generation",
+      "headers": {
+        "Authorization": "Bearer {{secret.DASHSCOPE_API_KEY}}"
+      },
+      "body": {
+        "model": "wan2.7-image",
+        "input": {
+          "messages": "{{input.messages}}"
+        },
+        "parameters": {
+          "size": "{{input.size?}}",
+          "n": "{{input.n?}}",
+          "color_palette": "{{input.color_palette?}}",
+          "thinking_mode": "{{input.thinking_mode?}}",
+          "watermark": "{{input.watermark?}}",
+          "seed": "{{input.seed?}}"
+        }
+      }
+    }
+  },
+  "completion": {
+    "mode": "sync"
+  },
+  "output": {
+    "type": "object",
+    "required": [
+      "output"
+    ],
+    "properties": {
+      "output": {
+        "type": "object",
+        "description": "百炼返回的多模态内容。"
+      }
+    },
+    "additionalProperties": true
+  },
+  "policy": {
+    "idempotent": false,
+    "submitTimeoutMs": 180000,
+    "deadlineMs": 200000,
+    "maxSubmitAttempts": 3
+  },
+  "x-billing": {
+    "paid": true,
+    "unit": "image",
+    "notes": [
+      "按张计费，详见 usage.image_count 与 usage.size"
+    ]
+  },
+  "x-example": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "一盏素白瓷灯，柔和暖光"
+          }
+        ]
+      }
+    ],
+    "size": "1024*1024",
+    "n": 1
+  },
+  "x-model": "wan2.7-image"
+}

@@ -2,17 +2,18 @@
 
 # image.wan-2-7-image-pro
 
-版本 `2` · 状态 `stable` · 标签 `image` `wan` `dashscope` `aliyun`
+版本 `3` · 状态 `stable` · 标签 `image` `wan` `dashscope` `aliyun`
 
-通义万相 2.7 Image Pro（阿里云百炼 DashScope 官方直连）：支持文生图、多图参考编辑与思考模式（thinking_mode），支持 1K/2K/4K 档位或 width*height 尺寸。同步返回图片下载链接（24 小时有效，请及时转存）。
+wan2.7-image-pro（阿里云百炼 DashScope 直连）：单轮文生图、多图编辑，同步返回下载地址，有效期 24 小时。按出图张数计费。
 
 ## 入参
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `messages` | array | 是 | 单轮用户消息列表（含提示词与可选参考图）。 |
-| `size` | string (pattern) |  | 输出尺寸：档位 `1K` / `2K` / `4K`，或 `宽*高`（星号分隔，如 `2048*2048`）。 |
+| `size` | string (pattern) |  | 输出尺寸：档位 `1K` / `2K` / `4K`，或 `宽*高`（星号分隔，如 `2048*2048`）。4K 仅非组图文生图。 |
 | `n` | integer |  | 生成张数 1–4，缺省 1。 |
+| `color_palette` | array |  | 指定 3–10 种颜色，占比之和须为 100%。 |
 | `thinking_mode` | boolean |  | 是否开启推理思考模式（提升复杂指令理解，耗时略增）。 |
 | `watermark` | boolean |  | 是否添加水印，本定义缺省 false。 |
 | `seed` | integer |  | 随机种子（0–2147483647）。 |
@@ -35,7 +36,8 @@
 
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
-| size 支持档位 1K / 2K / 4K 或星号分隔的 width*height（不能使用 x）。实测 1K 输出 1024*1024。 | 字段 size | SDK（提交时校验） | 2026-12-03 |
+| 每次输入 0–9 张参考图。思考模式仅在非组图且没有参考图时生效。4K 仅 Pro 非组图文生图可用，编辑最高 2K。 | 全部 | 上游（可能计费） |  |
+| 独立出图 1–4 张。尺寸档位按型号区分，自定义尺寸使用星号分隔。 | 全部 | SDK（提交时校验） |  |
 
 ## 错误目录
 
@@ -67,5 +69,6 @@
 
 由开发者自行定义，SDK 原样保留、不解释。
 
+- `x-example`：`{"messages":[{"role":"user","content":[{"text":"一盏素白瓷灯，柔和暖光"}]}],"size":"1024*1024","n":1}`
 - `x-billing`：`{"paid":true,"unit":"image","notes":["按张计费，详见 usage.image_count 与 usage.size"]}`
 - `x-model`：`"wan2.7-image-pro"`

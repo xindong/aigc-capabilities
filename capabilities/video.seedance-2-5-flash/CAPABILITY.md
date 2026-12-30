@@ -2,7 +2,7 @@
 
 # video.seedance-2-5-flash
 
-版本 `3` · 状态 `stable` · 标签 `video` `seedance` `volcengine`
+版本 `4` · 状态 `stable` · 标签 `video` `seedance` `volcengine`
 
 Seedance 2.5 flash（火山方舟，直连官方接口）：文生视频、首帧 / 首尾帧生视频、全模态参考生视频（图片 10 张 / 视频 5 个 / 音频 5 段）、视频编辑与延长。输出 480p / 720p，4–30 秒，可带同步音频。异步任务，通常数分钟完成；按 token 计费（有最低用量）。视频链接 24 小时有效、最多下载 100 次。
 
@@ -288,7 +288,7 @@ Seedance 2.5 flash（火山方舟，直连官方接口）：文生视频、首�
 
 | 名称 | 必填 | 说明 |
 |---|---|---|
-| `ARK_API_KEY` | 是 | 火山方舟 API Key：方舟控制台 → API Key 管理。账号需先开通该模型（余额 > 200 元或有资源包）。 |
+| `ARK_API_KEY` | 是 | 火山方舟 API Key：方舟控制台 → API Key 管理。账号需先开通该模型（请按控制台核对账户开通条件）。 |
 
 ## 部署配置
 
@@ -308,7 +308,7 @@ Seedance 2.5 flash（火山方舟，直连官方接口）：文生视频、首�
 | 不支持直接上传含真人人脸的参考图 / 视频（会被拒：…PrivacyInformation）。可用本账号 30 天内由 Seedance 2.x 生成的含人脸视频、平台预置虚拟人像（asset://）或已授权的真人素材。 | 全部 | 上游（可能计费） |  |
 | 取消只对排队中（queued）的任务有效；运行中的任务无法取消，会继续执行并计费。 | 全部 | 上游（可能计费） |  |
 | 首帧图片的 role 在官方接口里可以不填，这里要求显式写 role=first_frame，避免和参考图混淆。 | 场景 first_frame | SDK（提交时校验） |  |
-| 暂未纳入：样片模式（draft）、联网搜索工具（tools）、回调（callback_url）、自定义任务超时（execution_expires_after）。需要时作为新字段或新场景加入。 | 全部 | 仅说明 |  |
+| 未开放样片模式、联网搜索、回调和自定义过期时间。账户开通与分辨率计费请以方舟控制台为准。 | 全部 | 仅说明 |  |
 
 ## 错误目录
 
@@ -321,7 +321,7 @@ Seedance 2.5 flash（火山方舟，直连官方接口）：文生视频、首�
 | `sensitive-content` | contains "SensitiveContentDetected" | 全部 | `fix_input` | 输入或生成内容未通过内容安全审核（错误码里的 Input/Output 指出是输入还是输出）。修改提示词或素材后重试。 |
 | `task-type-constraint` | contains "TaskTypeConstraint" | 全部 | `fix_input` | 参数与模型判定的任务类型不兼容：首帧 / 首尾帧、编辑、延长只支持 ratio=adaptive，编辑还要求 duration=-1、待编辑视频 4–30 秒。按报错里的 Issues 修改。 |
 | `task-type-mismatch` | contains "TaskTypeMismatch" | 全部 | `fix_input` | 模型按提示词判定的任务类型与所选场景不一致：编辑要写“修改 / 替换 / 删除 / 增加”等编辑意图，延长要写“向前 / 向后延长、续写”，并用 @视频1 指明目标视频。 |
-| `model-not-open` | contains "ModelNotOpen" | 全部 | `ask_user` 不要重提 | 当前账号还没开通该模型：到方舟控制台开通管理开通（Seedance 2.5 系列要求余额 > 200 元或购买资源包）。 |
+| `model-not-open` | contains "ModelNotOpen" | 全部 | `ask_user` 不要重提 | 当前账号还没开通该模型：到方舟控制台开通管理开通，并核对地域和账户开通条件。 |
 | `account-overdue` | contains "AccountOverdueError" | 全部 | `ask_user` 不要重提 | 账号欠费，到火山引擎费用中心充值后再试。 |
 | `rate-limited` | status 429 | 全部 | `wait` | 触发方舟限流（RPM / TPM）。SDK 已按 Retry-After 退避，仍失败请稍后再试或申请提高配额。 |
 | `auth` | status 401/403 | 全部 | `ask_user` | API Key 无效或没有权限：检查 ARK_API_KEY，确认 Key 与模型属于同一账号和地域。 |

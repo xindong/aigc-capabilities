@@ -6,9 +6,10 @@
  *   Image Guide  https://platform.openai.com/docs/guides/image-generation
  *   Error Codes  https://platform.openai.com/docs/guides/error-codes
  *
- * 两个场景共用同一个能力定义：
+ * 按请求路径和格式区分场景：
  *   - generate：文生图，POST /images/generations
- *   - edit：    图生图 / 局部编辑，POST /images/edits（JSON body，使用 images[].image_url，可选 mask.image_url）
+ *   - edit：    图生图 / 局部编辑，POST /images/edits（JSON body，支持 image_url 或 file_id）
+ *   - markup、gif、gif_edit、svg、svg_edit 另设互斥参数与固定格式。
  */
 import { imageOutput } from "./media-output.js";
 import { CAPABILITY_SCHEMA_URL, defineCapability, type CapabilityDef, type JsonSchema } from "@miragari/async-exec/core";
@@ -69,7 +70,7 @@ export const GPT_IMAGE_2_6_FLARE: OpenAIImageVariant = {
 
 const PIXELS = { min: 655_360, max: 8_294_400, ratio: [1 / 3, 3] as [number, number] };
 
-const IMAGE_REF: JsonSchema = {
+const URL_REF: JsonSchema = {
   type: "object",
   additionalProperties: false,
   required: ["image_url"],
@@ -82,18 +83,63 @@ const IMAGE_REF: JsonSchema = {
   },
 };
 
+const IMAGE_REF: JsonSchema = {
+  anyOf: [
+    URL_REF,
+    { type: "object", additionalProperties: false, required: ["file_id"],
+      properties: { file_id: { type: "string", minLength: 1, description: "已上传的 OpenAI 文件 ID。" } } },
+  ],
+};
+
+const EDIT_IMAGES: JsonSchema = {
+  type: "array", minItems: 1, maxItems: 16, items: IMAGE_REF,
+  description: "1–16 张参考图，每项提供 image_url（公网 URL 或 data URL）或 file_id。",
+};
+
+// 项目需开通相应输出权限。将互斥字段留在各自场景，避免污染普通 PNG/JPEG/WebP 请求。
+function specialOutput(format: "gif" | "svg", edit: boolean) {
+  const gif = format === "gif";
+  return {
+    summary: `${edit ? "参考图生成" : "文生"}${gif ? "动态 GIF" : "矢量 SVG"}（需要项目权限）。`,
+    when: gif ? "需要循环动图，参考图须为静态图。" : "需要可编辑矢量图，输入为栅格图。",
+    omit: ["output_format", "output_compression", "background", ...(gif ? [] : ["n"])],
+    fixed: { _endpoint: edit ? "edits" : "generations", output_format: format, ...(gif ? {} : { n: 1 }) },
+    input: {
+      required: edit ? ["prompt", "images"] : ["prompt"],
+      properties: {
+        ...(edit ? { images: EDIT_IMAGES } : {}),
+        ...(gif ? {
+          frame_count: { type: "integer", minimum: 2, maximum: 16, description: "帧数，缺省 9。" },
+          frame_duration_ms: { type: "integer", minimum: 20, maximum: 2000, description: "单帧毫秒数，缺省 200，按 10 毫秒取整。" },
+        } : {
+          svg: {
+            type: "object", additionalProperties: false, required: ["model"],
+            description: "仅项目开启 SVG 作者模型选择时提供。",
+            properties: { model: { type: "string", minLength: 1, description: "项目获准使用的 SVG 作者模型名。" } },
+          },
+        }),
+      },
+    },
+    example: {
+      prompt: gif ? "一颗星星循环闪烁" : "双色山峰图标，轮廓清晰",
+      ...(edit ? { images: [{ image_url: "https://example.com/icon.png" }] } : {}),
+      ...(gif ? { frame_count: 9, frame_duration_ms: 200 } : {}),
+    },
+  };
+}
+
 export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
   return defineCapability({
     $schema: CAPABILITY_SCHEMA_URL,
     schemaVersion: 1,
     id: v.id,
-    version: "3",
+    version: "4",
     status: v.verified ? "stable" : "experimental",
     tags: ["image", "openai", "gpt-image"],
     ...(v.verified ? { verified: v.verified } : {}),
     description:
       `${v.title}（OpenAI 官方直连，${v.summary}）：文生图（/images/generations）与图生图/编辑（/images/edits，JSON 传图，最多 16 张参考图，可选蒙版）。` +
-      "同步返回 Base64 图片（data[].b64_json），不支持 response_format=url。",
+      "支持标注编辑，以及需项目权限的 GIF 和 SVG。同步返回 data[].b64_json，不支持 response_format=url。",
 
     config: {
       BASE_URL: {
@@ -126,8 +172,12 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
         },
         quality: {
           type: "string",
-          enum: ["low", "medium", "high", "auto"],
+          enum: ["low", "medium", "high", "xhigh", "max", "auto"],
           description: "生成质量，缺省 auto。质量越高耗时与 token 费用越高。",
+        },
+        complexity: {
+          type: "string", enum: ["low", "medium", "high"],
+          description: "构图规划的计算量，与渲染质量 quality 独立。",
         },
         background: {
           type: "string",
@@ -164,8 +214,8 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
         safety_identifier: {
           type: "string",
           minLength: 1,
-          maxLength: 64,
-          description: "终端用户固定安全标识（≤64 字符，建议哈希值）。",
+          maxLength: 128,
+          description: "终端用户固定安全标识（≤128 字符，建议哈希值）。",
         },
       },
     },
@@ -183,7 +233,8 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
         example: {
           prompt: "一只极简风格的红色陶瓷马克杯放在白色桌面上，棚拍柔光",
           size: "1024x1024",
-          quality: "medium",
+          quality: "xhigh",
+          complexity: "medium",
           output_format: "png",
         },
       },
@@ -194,16 +245,10 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
         input: {
           required: ["prompt", "images"],
           properties: {
-            images: {
-              type: "array",
-              minItems: 1,
-              maxItems: 16,
-              items: IMAGE_REF,
-              description: "参考图列表（1–16 张），每项为 { image_url }（公网 URL 或 data URL）。",
-            },
+            images: EDIT_IMAGES,
             mask: {
               ...IMAGE_REF,
-              description: "可选蒙版图片（{ image_url }，带透明通道的 PNG，透明区域表示重绘区域，尺寸须与主图一致）。",
+              description: "可选蒙版图片（image_url 或 file_id，带透明通道的 PNG，透明区域表示重绘区域，尺寸须与主图一致）。",
             },
           },
         },
@@ -215,6 +260,19 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
           quality: "medium",
         },
       },
+      markup: {
+        summary: "用透明 PNG 标注引导编辑", when: "在第一张参考图上叠加标注指示修改位置，不能与 mask 混用。",
+        fixed: { _endpoint: "edits" },
+        input: { required: ["prompt", "images", "markup"], properties: {
+          images: EDIT_IMAGES, markup: { ...IMAGE_REF, description: "与第一张图方向校正后尺寸相同、包含透明像素的 PNG。" },
+        } },
+        checks: [{ kind: "pixelArea", field: "size", ...PIXELS }],
+        example: { prompt: "把圈选的椅子改成蓝色", images: [{ file_id: "file-chair" }], markup: { file_id: "file-annotation" } },
+      },
+      gif: specialOutput("gif", false),
+      gif_edit: specialOutput("gif", true),
+      svg: specialOutput("svg", false),
+      svg_edit: specialOutput("svg", true),
     },
 
     output: imageOutput,
@@ -230,8 +288,13 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
           prompt: "{{input.prompt}}",
           images: "{{input.images?}}",
           mask: "{{input.mask?}}",
+          markup: "{{input.markup?}}",
+          frame_count: "{{input.frame_count?}}",
+          frame_duration_ms: "{{input.frame_duration_ms?}}",
+          svg: "{{input.svg?}}",
           size: "{{input.size?}}",
           quality: "{{input.quality?}}",
+          complexity: "{{input.complexity?}}",
           background: "{{input.background?}}",
           output_format: "{{input.output_format?}}",
           output_compression: "{{input.output_compression?}}",
@@ -256,15 +319,25 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
 
     rules: [
       {
+        text: "GIF 和 SVG 需要相应项目权限。GIF 帧数、尺寸和份数共享像素预算。SVG 仅单份。标注和硬蒙版互斥。",
+        enforcedBy: "upstream",
+        evidence: ["https://developers.openai.com/api/docs/guides/image-generation/", "https://developers.openai.com/api/reference/resources/images/methods/edit/"],
+      },
+      {
+        text: "2.6 两款均支持 xhigh、max 质量和独立的 complexity。编辑输入和蒙版各选 image_url 或 file_id。",
+        enforcedBy: "sdk",
+        evidence: ["https://developers.openai.com/api/reference/resources/images/methods/generate/", "https://developers.openai.com/api/reference/resources/images/methods/edit/", "test/vendor-refresh.test.ts"],
+      },
+      {
         text: "自定义 size 的总像素在 655360–8294400 之间、长短边比不超过 3:1（SDK 通过 pixelArea 预检）；此外宽和高必须都是 16 的倍数且单边 ≤ 3840（由上游检查）。",
-        fields: ["size"],
+        fields: ["size"], scenarios: ["generate", "edit", "markup"],
         enforcedBy: "sdk",
         verified: "2026-12-03",
         evidence: [OPENAI_DOCS.images, v.testFile],
       },
       {
         text: "background=transparent 时 output_format 不能是 jpeg（上游会报错 invalid_transparent_background_output_format），请用 png 或 webp。",
-        fields: ["background", "output_format"],
+        fields: ["background", "output_format"], scenarios: ["generate", "edit", "markup"],
         enforcedBy: "upstream",
         verified: "2026-12-03",
         evidence: [OPENAI_DOCS.images],
@@ -276,7 +349,7 @@ export function openaiImage26(v: OpenAIImageVariant): CapabilityDef {
         evidence: [v.testFile],
       },
       {
-        text: "本地二进制上传（multipart/form-data）与流式部分图（stream / partial_images）暂未纳入本定义；edit 场景使用 JSON 方式传入公网 URL 或 data URL。",
+        text: "本地二进制上传（multipart/form-data）与流式部分图（stream / partial_images）暂未纳入本定义；edit 场景使用 JSON 方式传入公网 URL、data URL 或 file_id。",
         enforcedBy: "none",
         evidence: [OPENAI_DOCS.images],
       },
