@@ -2,31 +2,31 @@
 
 # audio.suno-v6
 
-版本 `2` · 状态 `stable` · 标签 `audio` `music` `suno`
+版本 `3` · 状态 `stable` · 标签 `audio` `music` `suno`
 
-Suno V6 音乐生成（SunoAPI.org 最新旗舰模型）：支持灵感模式（simple）与自定义词曲模式（custom），每次生成通常返回 2 首完整歌曲（含 MP3 链接、封面图与时长）。异步任务：提交后轮询 GET /generate/record-info?taskId={id}；音频链接有时效，请及时转存。
+Suno V6 音乐生成（SunoAPI.org 接口）：支持灵感模式（simple）与自定义词曲模式（custom），每次生成通常返回 2 首完整歌曲（含 MP3 链接、封面图与时长）。异步任务：提交后轮询 GET /generate/record-info?taskId={id}；音频链接有时效，请及时转存。
 
 ## 场景
 
 | 地址 | 说明 | 何时用 | 必填 | 固定值 |
 |---|---|---|---|---|
-| `audio.suno-v6#simple` | 灵感模式（customMode=false）：只需一句话描述主题与氛围，自动写词谱曲。 | 快速生成音乐、不需要自己写歌词或精确指定曲名与风格时用；要自己提供歌词/标题/风格用 custom。 | `prompt` `callBackUrl` | `customMode: false` |
-| `audio.suno-v6#custom` | 自定义模式（customMode=true）：显式指定风格（style）、标题（title）与可选歌词（prompt）。 | 需要提供完整歌词、指定曲名与精确曲风标签时用。 | `style` `title` `callBackUrl` | `customMode: true` |
+| `audio.suno-v6#simple` | 灵感模式（customMode=false）：描述主题与氛围，可附媒体、歌词或风格，自动写词谱曲。 | 快速生成音乐、不需要自己写歌词或精确指定曲名与风格时用；要自己提供歌词/标题/风格用 custom。 | `prompt` `callBackUrl` | `customMode: false` |
+| `audio.suno-v6#custom` | 自定义模式（customMode=true）：指定风格（style），可选标题（title）与歌词（lyrics 或 prompt）。 | 需要提供完整歌词、指定曲名与精确曲风标签时用。 | `style` `callBackUrl` | `customMode: true` |
 
 ### simple
 
-灵感模式（customMode=false）：只需一句话描述主题与氛围，自动写词谱曲。
+灵感模式（customMode=false）：描述主题与氛围，可附媒体、歌词或风格，自动写词谱曲。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
+| `lyrics` | string |  | 歌词，custom 下优先于 prompt。 |
 | `instrumental` | boolean |  | 是否纯音乐（无人声），缺省 false。 |
-| `callBackUrl` | string (pattern) | 是 | Webhook 回调地址（上游强制必填；仅使用轮询时可填一个合法的 https:// 占位 URL）。 |
-| `negativeTags` | string |  | 要规避的音乐风格标签（可选）。 |
-| `vocalGender` | enum: "m" \| "f" |  | 人声性别偏好：m（男声）或 f（女声），仅非纯音乐时生效。 |
-| `styleWeight` | number |  | 风格权重 0–1。 |
-| `weirdnessConstraint` | number |  | 创意/实验性约束 0–1。 |
-| `audioWeight` | number |  | 音频特征权重 0–1。 |
-| `prompt` | string | 是 | 音乐主题、氛围与乐器描述（必填，≤500 字符）。 |
+| `callBackUrl` | string (pattern) | 是 | Webhook 回调地址（本定义保留必填，请使用自己控制的 HTTPS 地址）。 |
+| `imageUrls` | array |  | 参考图片，单张 ≤10 MB。 |
+| `videoUrls` | array |  | 参考视频，≤100 MB 且最多 241 秒。 |
+| `audioUrls` | array |  | 参考音频，6 秒至 30 分钟，每个 ≤500 MB。 |
+| `style` | string |  | 风格附件，建议显式提供。 |
+| `prompt` | string | 是 | 音乐主题、氛围与乐器描述（≤3000 字符）。 |
 
 示例：
 
@@ -34,26 +34,30 @@ Suno V6 音乐生成（SunoAPI.org 最新旗舰模型）：支持灵感模式（
 {
   "prompt": "A short calm acoustic piano piece for a rainy morning",
   "instrumental": true,
+  "style": "acoustic piano",
   "callBackUrl": "https://example.com/suno-callback"
 }
 ```
 
 ### custom
 
-自定义模式（customMode=true）：显式指定风格（style）、标题（title）与可选歌词（prompt）。
+自定义模式（customMode=true）：指定风格（style），可选标题（title）与歌词（lyrics 或 prompt）。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
+| `lyrics` | string |  | 歌词，custom 下优先于 prompt。 |
 | `instrumental` | boolean |  | 是否纯音乐（无人声），缺省 false。 |
-| `callBackUrl` | string (pattern) | 是 | Webhook 回调地址（上游强制必填；仅使用轮询时可填一个合法的 https:// 占位 URL）。 |
+| `callBackUrl` | string (pattern) | 是 | Webhook 回调地址（本定义保留必填，请使用自己控制的 HTTPS 地址）。 |
 | `negativeTags` | string |  | 要规避的音乐风格标签（可选）。 |
 | `vocalGender` | enum: "m" \| "f" |  | 人声性别偏好：m（男声）或 f（女声），仅非纯音乐时生效。 |
 | `styleWeight` | number |  | 风格权重 0–1。 |
 | `weirdnessConstraint` | number |  | 创意/实验性约束 0–1。 |
 | `audioWeight` | number |  | 音频特征权重 0–1。 |
 | `style` | string | 是 | 曲风与配器标签（必填，≤1000 字符）。 |
-| `title` | string | 是 | 歌曲标题（必填，≤100 字符）。 |
-| `prompt` | string |  | 自定义歌词（instrumental=false 时必填，≤5000 字符；纯音乐时可省）。 |
+| `duration` | integer |  | 目标时长，10–360 秒。 |
+| `variety` | integer |  | 变化程度 0–4，缺省 1。 |
+| `title` | string |  | 歌曲标题（可选，≤80 字符）。 |
+| `prompt` | string |  | 自定义歌词（可由 lyrics 替代，≤5000 字符；纯音乐时可省）。 |
 
 示例：
 
@@ -85,8 +89,9 @@ Suno V6 音乐生成（SunoAPI.org 最新旗舰模型）：支持灵感模式（
 
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
-| SunoAPI.org 强制要求传 callBackUrl（缺失返回 HTTP 200 + code=400），即使仅走轮询也要传合法 URL；提交阶段业务错误常返回 HTTP 200 且 data=null，SDK 提取不到 taskId 时会落为 status=unknown 并保留 task.debug，不会进入死轮询。 | 字段 callBackUrl | SDK（提交时校验） | 2026-12-03 |
-| custom 场景下如果 instrumental=false，歌词 prompt 必填（由上游校验）；纯音乐（instrumental=true）可省略 prompt。 | 场景 custom；字段 prompt、instrumental | 上游（可能计费） |  |
+| 沿用 V6 回调地址必填策略。HTTP 200 业务失败可能没有 taskId，结果不明时先核对扣费。 | 字段 callBackUrl | SDK（提交时校验） |  |
+| 旧 V6 保留仅含 prompt 与回调的历史请求。按当前服务文档，建议同时传风格、歌词或媒体。 | 全部 | 仅说明 |  |
+| simple 中风格、歌词与媒体合计最多 10 个附件。文件内容和总数由服务端校验。custom 的歌词优先取 lyrics。 | 全部 | 上游（可能计费） |  |
 
 ## 错误目录
 
@@ -95,7 +100,8 @@ Suno V6 音乐生成（SunoAPI.org 最新旗舰模型）：支持灵感模式（
 | id | 匹配 | 范围 | 建议动作 | 说明 |
 |---|---|---|---|---|
 | `sensitive-word` | contains "SENSITIVE_WORD" | 全部 | `fix_input` | 提示词或歌词触发敏感词过滤，请修改内容后重试。 |
-| `insufficient-credits` | regex /insufficient\|credit\|balance\|429/ | 全部 | `ask_user` | SunoAPI 积分不足或触发限流：请检查账户积分（GET /generate/credit）或稍后重试。 |
+| `insufficient-credits` | regex /insufficient\|credit\|balance/ | 全部 | `ask_user` 不要重提 | SunoAPI 积分不足：请检查账户积分（GET /generate/credit）。 |
+| `rate-limited` | status 429 | 全部 | `wait` | 触发限流，请稍后再试。 |
 | `auth` | status 401/403 | 全部 | `ask_user` | SUNO_API_KEY 无效或过期。 |
 | `outcome-unknown` | status 500/502/503/504 | 全部 |  | 结果不明：任务可能已扣积分，请核对后再用 resolve() 结单。 |
 

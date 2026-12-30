@@ -32,7 +32,7 @@ export const GEMINI_3_PRO_IMAGE = {
     testFile: "test/gemini-image.test.ts",
     verified: {
         date: "2026-12-03",
-        notes: "通过 Gemini 兼容代理（baidu_sg /v1beta）实测通过：文生图 1:1 1K（约 16.1s）与 8:1 1K（约 18.2s），响应包含 inlineData、thoughtSignature、usageMetadata 与 modelVersion=gemini-3-pro-image；零费用探测证实 x-goog-api-key 请求头可用、imageSize=512 与非法比例 99:1 均返回 HTTP 400 INVALID_ARGUMENT。未实测：2K/4K 输出、图生图/多图编辑（同系 3.1-flash 已实测）、fileData、systemInstruction 与 safetySettings。",
+        notes: "通过 Gemini 兼容代理（/v1beta）实测通过：文生图 1:1 1K（约 16.1s）与 8:1 1K（约 18.2s），响应包含 inlineData、thoughtSignature、usageMetadata 与 modelVersion=gemini-3-pro-image；零费用探测证实 x-goog-api-key 请求头可用、imageSize=512 与非法比例 99:1 均返回 HTTP 400 INVALID_ARGUMENT。未实测：2K/4K 输出、图生图/多图编辑（同系 3.1-flash 已实测）、fileData、systemInstruction 与 safetySettings。",
         evidence: [
             "capabilities/image.gemini-3-pro-image/fixtures/text2image.json",
             "capabilities/image.gemini-3-pro-image/fixtures/error-invalid-argument.json",
@@ -50,7 +50,7 @@ export const GEMINI_3_1_FLASH_IMAGE = {
     testFile: "test/gemini-image.test.ts",
     verified: {
         date: "2026-12-03",
-        notes: "通过 Gemini 兼容代理（baidu_sg /v1beta）实测通过：文生图 1:1 1K（约 7.6s）与图生图 inlineData 1:1 1K（约 8.4s），modelVersion=gemini-3.1-flash-image；零费用探测确认非法比例返回 HTTP 400 INVALID_ARGUMENT。未实测：512/2K/4K 输出、fileData、多轮编辑、systemInstruction 与 safetySettings。",
+        notes: "通过 Gemini 兼容代理（/v1beta）实测通过：文生图 1:1 1K（约 7.6s）与图生图 inlineData 1:1 1K（约 8.4s），modelVersion=gemini-3.1-flash-image；零费用探测确认非法比例返回 HTTP 400 INVALID_ARGUMENT。未实测：512/2K/4K 输出、fileData、多轮编辑、systemInstruction 与 safetySettings。",
         evidence: [
             "capabilities/image.gemini-3-1-flash-image/fixtures/text2image.json",
             "capabilities/image.gemini-3-1-flash-image/fixtures/img2img.json",
@@ -67,6 +67,17 @@ export const GEMINI_NANO_BANANA_2_1 = {
     aspectRatios: RATIOS,
     imageSizes: ["1K", "2K", "4K"],
     testFile: "test/gemini-image.test.ts",
+};
+export const GEMINI_NANO_BANANA_3 = {
+    id: "image.gemini-nano-banana-3", model: "gemini-nano-banana-3", title: "Gemini Nano Banana 3",
+    summary: "支持透明背景、硬蒙版编辑、提示词拆层、直接超分和分层 SVG",
+    aspectRatios: RATIOS, imageSizes: ["1K", "2K", "4K", "8K"], testFile: "test/vendor-refresh.test.ts",
+};
+export const GEMINI_3_1_FLASH_LITE_IMAGE = {
+    id: "image.gemini-3-1-flash-lite-image", model: "gemini-3.1-flash-lite-image", title: "Nano Banana 2 Lite",
+    summary: "面向低延迟的 1K 生图与局部编辑",
+    // 模型卡称有 14 种，但明确列举的只有前 10 种。
+    aspectRatios: RATIOS.slice(0, 10), imageSizes: ["1K"], testFile: "test/vendor-refresh.test.ts",
 };
 const TEXT_PART = {
     type: "object",
@@ -94,6 +105,7 @@ const INLINE_DATA_PART = {
                 data: {
                     type: "string",
                     minLength: 1,
+                    pattern: "^(?![dD][aA][tT][aA]:)",
                     description: "纯 Base64 图片数据（不带 data:image/...;base64, 前缀）。",
                 },
             },
@@ -116,7 +128,17 @@ const FILE_DATA_PART = {
         },
     },
 };
-const CONTENT_ITEM = {
+const imageMetadata = {
+    type: "object", additionalProperties: false, required: ["referenceType"],
+    properties: {
+        referenceType: { type: "string", enum: ["BASE_IMAGE", "MASK"],
+            description: "硬蒙版编辑角色。MASK 为同尺寸二值 PNG，白色可编辑，黑色保留。" },
+    },
+};
+function imagePart(part, mask) {
+    return mask ? { ...part, properties: { ...part.properties, imageMetadata } } : part;
+}
+const contentItem = (mask) => ({
     type: "object",
     additionalProperties: false,
     required: ["parts"],
@@ -125,17 +147,20 @@ const CONTENT_ITEM = {
         parts: {
             type: "array",
             minItems: 1,
-            items: { anyOf: [TEXT_PART, INLINE_DATA_PART, FILE_DATA_PART] },
+            items: { anyOf: [TEXT_PART, imagePart(INLINE_DATA_PART, mask), imagePart(FILE_DATA_PART, mask)] },
             description: "内容分片：可组合文本（text）、内联 Base64 图片（inlineData）或 Files API 引用（fileData）。",
         },
     },
-};
+});
 export function geminiImage(v) {
+    const banana3 = v.model === GEMINI_NANO_BANANA_3.model;
+    const lite = v.model === GEMINI_3_1_FLASH_LITE_IMAGE.model;
+    const modelDoc = "https://ai.google.dev/gemini-api/docs/models/" + v.model;
     return defineCapability({
         $schema: CAPABILITY_SCHEMA_URL,
         schemaVersion: 1,
         id: v.id,
-        version: "2",
+        version: banana3 || lite ? "1" : "3",
         status: v.verified ? "stable" : "experimental",
         tags: ["image", "gemini", "google"],
         ...(v.verified ? { verified: v.verified } : {}),
@@ -159,7 +184,7 @@ export function geminiImage(v) {
                 contents: {
                     type: "array",
                     minItems: 1,
-                    items: CONTENT_ITEM,
+                    items: contentItem(banana3),
                     description: "对话内容列表：文生图传 1 条含 text 的记录；图生图/编辑在 parts 中同时传入 inlineData/fileData 与 text。",
                 },
                 systemInstruction: {
@@ -186,11 +211,24 @@ export function geminiImage(v) {
                             default: ["IMAGE"],
                             description: "期望输出的模态，生图必须包含 IMAGE；需要模型同时返回说明文字时传 [\"TEXT\", \"IMAGE\"]。",
                         },
+                        ...(banana3 ? {
+                            thinkingConfig: {
+                                type: "object", additionalProperties: false,
+                                description: "Nano Banana 3 的推理配置。",
+                                properties: {
+                                    thinkingLevel: { type: "string", enum: ["MINIMAL", "MEDIUM", "HIGH"], description: "推理强度，缺省 MEDIUM。" },
+                                },
+                            },
+                        } : {}),
                         imageConfig: {
                             type: "object",
                             additionalProperties: false,
                             description: "出图尺寸与画幅配置。",
                             properties: {
+                                ...(banana3 ? {
+                                    background: { type: "string", enum: ["AUTO", "TRANSPARENT", "OPAQUE"], description: "透明模式，TRANSPARENT 返回 RGBA PNG。" },
+                                    task: { type: "string", enum: ["UPSCALE", "SVG_LAYERING"], description: "直接超分或分层 SVG。普通生成、拆分 3–6 个 PNG 图层和蒙版编辑请省略，以提示词说明意图。" },
+                                } : {}),
                                 aspectRatio: {
                                     type: "string",
                                     enum: v.aspectRatios,
@@ -227,6 +265,11 @@ export function geminiImage(v) {
                 },
             },
         },
+        "x-example": {
+            contents: [{ role: "user", parts: [{ text: "画一枚蓝色珐琅山峰徽章" }] }],
+            generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "1K",
+                    ...(banana3 ? { background: "TRANSPARENT" } : {}) } },
+        },
         output: geminiOutput,
         execution: {
             driver: "http",
@@ -247,8 +290,8 @@ export function geminiImage(v) {
         },
         policy: {
             idempotent: false,
-            submitTimeoutMs: 180_000,
-            deadlineMs: 200_000,
+            submitTimeoutMs: banana3 ? 360_000 : 180_000,
+            deadlineMs: banana3 ? 380_000 : 200_000,
             maxSubmitAttempts: 3,
         },
         rules: [
@@ -259,12 +302,15 @@ export function geminiImage(v) {
                 evidence: [GEMINI_DOCS.api, v.testFile],
             },
             {
-                text: `imageConfig.aspectRatio 仅允许 ${v.aspectRatios.join(" / ")}，imageConfig.imageSize 仅允许 ${v.imageSizes.join(" / ")}（Pro 实测不支持 512）；inlineData.data 必须是纯 Base64（不带 data:image/...;base64, 前缀）。`,
+                text: `imageConfig.aspectRatio 仅允许 ${v.aspectRatios.join(" / ")}，imageConfig.imageSize 仅允许 ${v.imageSizes.join(" / ")}；inlineData.data 拒绝 data URI 前缀，编码内容由上游检查。`,
                 fields: ["contents", "generationConfig"],
                 enforcedBy: "sdk",
-                ...(v.verified ? { verified: "2026-12-03" } : {}),
-                evidence: [GEMINI_DOCS.image, "capabilities/image.gemini-3-pro-image/fixtures/error-invalid-argument.json", v.testFile],
+                evidence: [GEMINI_DOCS.image, modelDoc, v.testFile, "test/vendor-refresh.test.ts"],
             },
+            ...(banana3 ? [{
+                    text: "普通参考最多 14 张。超分要求输入图和 2K/4K/8K 目标；蒙版须与底图同尺寸。跨消息计数、尺寸和任务组合由上游校验。",
+                    enforcedBy: "upstream", evidence: [modelDoc, GEMINI_DOCS.image, GEMINI_DOCS.api],
+                }] : []),
             {
                 text: "如果触发安全拦截，上游可能仍返回 HTTP 200 但 candidates[0].finishReason 为 SAFETY / IMAGE_SAFETY 且不含 inlineData 图片分片，调用方应检查 finishReason 与 parts。",
                 enforcedBy: "upstream",

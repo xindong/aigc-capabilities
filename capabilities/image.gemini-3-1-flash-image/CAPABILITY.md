@@ -2,7 +2,7 @@
 
 # image.gemini-3-1-flash-image
 
-版本 `2` · 状态 `stable` · 标签 `image` `gemini` `google`
+版本 `3` · 状态 `stable` · 标签 `image` `gemini` `google`
 
 Gemini 3.1 Flash Image（Google Gemini API 标准协议，高速多模态生图与编辑，支持 512–4K 档位及超宽/超长比例）：基于 generateContent 接口完成文生图、图生图与多轮对话编辑。支持分辨率档位 512 / 1K / 2K / 4K，同步返回 candidates[].content.parts[].inlineData（Base64）。
 
@@ -34,7 +34,7 @@ Gemini 3.1 Flash Image（Google Gemini API 标准协议，高速多模态生图�
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
 | API Key 通过请求头 x-goog-api-key 传递，不拼接在 URL query 中；BASE_URL 默认指向 Google 官方 Gemini Developer API，走兼容代理时可覆盖 BASE_URL。 | 全部 | SDK（提交时校验） | 2026-12-03 |
-| imageConfig.aspectRatio 仅允许 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 / 1:8 / 8:1，imageConfig.imageSize 仅允许 512 / 1K / 2K / 4K（Pro 实测不支持 512）；inlineData.data 必须是纯 Base64（不带 data:image/...;base64, 前缀）。 | 字段 contents、generationConfig | SDK（提交时校验） | 2026-12-03 |
+| imageConfig.aspectRatio 仅允许 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 / 1:8 / 8:1，imageConfig.imageSize 仅允许 512 / 1K / 2K / 4K；inlineData.data 拒绝 data URI 前缀，编码内容由上游检查。 | 字段 contents、generationConfig | SDK（提交时校验） |  |
 | 如果触发安全拦截，上游可能仍返回 HTTP 200 但 candidates[0].finishReason 为 SAFETY / IMAGE_SAFETY 且不含 inlineData 图片分片，调用方应检查 finishReason 与 parts。 | 全部 | 上游（可能计费） |  |
 
 ## 错误目录
@@ -54,7 +54,7 @@ Gemini 3.1 Flash Image（Google Gemini API 标准协议，高速多模态生图�
 
 最近验证：**2026-12-03**
 
-通过 Gemini 兼容代理（baidu_sg /v1beta）实测通过：文生图 1:1 1K（约 7.6s）与图生图 inlineData 1:1 1K（约 8.4s），modelVersion=gemini-3.1-flash-image；零费用探测确认非法比例返回 HTTP 400 INVALID_ARGUMENT。未实测：512/2K/4K 输出、fileData、多轮编辑、systemInstruction 与 safetySettings。
+通过 Gemini 兼容代理（/v1beta）实测通过：文生图 1:1 1K（约 7.6s）与图生图 inlineData 1:1 1K（约 8.4s），modelVersion=gemini-3.1-flash-image；零费用探测确认非法比例返回 HTTP 400 INVALID_ARGUMENT。未实测：512/2K/4K 输出、fileData、多轮编辑、systemInstruction 与 safetySettings。
 
 证据：
 
@@ -66,5 +66,6 @@ Gemini 3.1 Flash Image（Google Gemini API 标准协议，高速多模态生图�
 
 由开发者自行定义，SDK 原样保留、不解释。
 
+- `x-example`：`{"contents":[{"role":"user","parts":[{"text":"画一枚蓝色珐琅山峰徽章"}]}],"generationConfig":{"responseModalities":["IMAGE"],"imageConfig":{"aspectRatio":"1:1","imageSize":"1K"}}}`
 - `x-billing`：`{"paid":true,"unit":"token","notes":["按输入文本/图像 token、思考 token 与输出图像 token 计费，详见 usageMetadata"]}`
 - `x-model`：`"gemini-3.1-flash-image"`

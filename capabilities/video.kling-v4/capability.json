@@ -1,0 +1,414 @@
+{
+  "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
+  "schemaVersion": 1,
+  "id": "video.kling-v4",
+  "version": "1",
+  "status": "experimental",
+  "tags": [
+    "video",
+    "kling",
+    "kuaishou"
+  ],
+  "description": "kling-4.0 文生、图生视频，3–30 秒，720p/1080p/4k。异步按输出时长计费，链接请及时保存。",
+  "config": {
+    "BASE_URL": {
+      "type": "string",
+      "default": "https://api-singapore.klingai.com",
+      "pattern": "^https?://[^\\s?#]*[^/\\s?#]$",
+      "description": "可灵 API 根地址，不含 /v1。"
+    }
+  },
+  "secrets": {
+    "KLING_API_KEY": {
+      "description": "新版可灵开放平台 API Key，经 Authorization Bearer 传入。"
+    }
+  },
+  "input": {
+    "type": "object",
+    "properties": {}
+  },
+  "scenarios": {
+    "text": {
+      "summary": "文生视频",
+      "when": "无输入图片。",
+      "fixed": {
+        "_endpoint": "text-to-video"
+      },
+      "input": {
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "按顺序描述镜头、动作与声音。"
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "输出设置。请显式指定时长以控制费用。",
+            "properties": {
+              "duration": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 30,
+                "description": "时长 3–30 秒。"
+              },
+              "resolution": {
+                "type": "string",
+                "enum": [
+                  "720p",
+                  "1080p",
+                  "4k"
+                ],
+                "description": "分辨率 720p/1080p/4k。"
+              },
+              "aspect_ratio": {
+                "type": "string",
+                "enum": [
+                  "21:9",
+                  "16:9",
+                  "4:3",
+                  "1:1",
+                  "3:4",
+                  "9:16",
+                  "adaptive"
+                ],
+                "description": "输出视频画幅。"
+              },
+              "dynamic_range": {
+                "type": "string",
+                "enum": [
+                  "sdr",
+                  "hdr"
+                ],
+                "description": "HDR 只适用于 1080p 或 4k。"
+              }
+            }
+          }
+        }
+      },
+      "example": {
+        "prompt": "阳光下的露珠从叶尖滑落",
+        "settings": {
+          "duration": 5,
+          "aspect_ratio": "16:9"
+        }
+      }
+    },
+    "image": {
+      "summary": "首帧或首尾帧生视频",
+      "when": "从指定图片开始。",
+      "fixed": {
+        "_endpoint": "omni-video"
+      },
+      "input": {
+        "required": [
+          "contents"
+        ],
+        "properties": {
+          "contents": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "description": "1 段提示词与图片。首帧在尾帧之前，参考模式用 @id 引用图片。",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "text"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "prompt"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "按顺序描述镜头、动作与声音。"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "url"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "first_frame"
+                    },
+                    "url": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "可下载的图片地址或 Base64。"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "url"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "last_frame"
+                    },
+                    "url": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "可下载的图片地址或 Base64。"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "输出设置。请显式指定时长以控制费用。",
+            "properties": {
+              "duration": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 30,
+                "description": "时长 3–30 秒。"
+              },
+              "resolution": {
+                "type": "string",
+                "enum": [
+                  "720p",
+                  "1080p",
+                  "4k"
+                ],
+                "description": "分辨率 720p/1080p/4k。"
+              },
+              "dynamic_range": {
+                "type": "string",
+                "enum": [
+                  "sdr",
+                  "hdr"
+                ],
+                "description": "HDR 只适用于 1080p 或 4k。"
+              }
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "kind": "count",
+          "field": "contents",
+          "where": {
+            "type": "prompt"
+          },
+          "min": 1,
+          "max": 1,
+          "label": "prompt"
+        },
+        {
+          "kind": "count",
+          "field": "contents",
+          "where": {
+            "type": "first_frame"
+          },
+          "min": 1,
+          "max": 1,
+          "label": "first_frame"
+        }
+      ],
+      "example": {
+        "contents": [
+          {
+            "type": "prompt",
+            "text": "杯中升起蒸汽"
+          },
+          {
+            "type": "first_frame",
+            "url": "https://example.com/tea.jpg"
+          }
+        ],
+        "settings": {
+          "duration": 5
+        }
+      }
+    }
+  },
+  "rules": [
+    {
+      "text": "新版 API 将模型写入 URL，以整数秒指定时长。查询使用 task_ids，响应为任务数组。",
+      "enforcedBy": "sdk",
+      "evidence": [
+        "https://kling.ai/document-api/api/video/4-0/text-to-video",
+        "https://kling.ai/document-api/api/video/4-0",
+        "https://kling.ai/document-api/api/video/4-0/text-to-video/query-text-to-video-single",
+        "https://kling.ai/document-api/updates/api",
+        "test/vendor-refresh.test.ts"
+      ]
+    },
+    {
+      "text": "使用新版 API Key。模型权限、图片内容、素材顺序和输出设置组合由可灵判定。",
+      "enforcedBy": "upstream",
+      "evidence": [
+        "https://kling.ai/document-api/api/get-started/authentication",
+        "https://kling.ai/document-api/api/video/4-0"
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "id": "content-safety",
+      "match": {
+        "regex": "1301|content.*policy|sensitive|risk"
+      },
+      "hint": "修改提示词或参考素材。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "insufficient-balance",
+      "match": {
+        "regex": "1102|insufficient balance"
+      },
+      "hint": "检查资源包余额。",
+      "nextAction": "ask_user",
+      "retryable": false
+    },
+    {
+      "id": "invalid-input",
+      "match": {
+        "status": 400
+      },
+      "hint": "检查视频设置、输入图片与提示词。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "auth",
+      "match": {
+        "status": [
+          401,
+          403
+        ]
+      },
+      "hint": "检查 API Key 和模型权限。",
+      "nextAction": "ask_user"
+    },
+    {
+      "id": "rate-limited",
+      "match": {
+        "status": 429
+      },
+      "hint": "触发限流，请等待。",
+      "nextAction": "wait"
+    },
+    {
+      "id": "outcome-unknown",
+      "match": {
+        "status": [
+          500,
+          502,
+          503,
+          504
+        ]
+      },
+      "hint": "任务可能已创建，请核对账户任务记录，勿重发。"
+    }
+  ],
+  "execution": {
+    "driver": "http",
+    "submit": {
+      "method": "POST",
+      "url": "{{config.BASE_URL}}/{{input._endpoint}}/kling-4.0",
+      "headers": {
+        "Authorization": "Bearer {{secret.KLING_API_KEY}}"
+      },
+      "body": {
+        "prompt": "{{input.prompt?}}",
+        "contents": "{{input.contents?}}",
+        "settings": "{{input.settings?}}"
+      }
+    },
+    "poll": {
+      "method": "GET",
+      "url": "{{config.BASE_URL}}/tasks",
+      "query": {
+        "task_ids": "{{remoteId}}"
+      },
+      "headers": {
+        "Authorization": "Bearer {{secret.KLING_API_KEY}}"
+      },
+      "intervalMs": 10000
+    }
+  },
+  "completion": {
+    "mode": "poll",
+    "remoteId": "$.data.id",
+    "status": {
+      "path": "$.data[0].status",
+      "map": {
+        "submitted": "running",
+        "processing": "running",
+        "succeeded": "succeeded",
+        "failed": "failed"
+      }
+    },
+    "result": {
+      "videos": "$.data[0].outputs",
+      "usage": "$.data[0].usage"
+    },
+    "error": "$.data[0].message"
+  },
+  "output": {
+    "type": "object",
+    "required": [
+      "videos"
+    ],
+    "properties": {
+      "videos": {
+        "type": "array",
+        "minItems": 1,
+        "description": "生成的视频列表。",
+        "contains": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": true
+            }
+          ]
+        }
+      }
+    },
+    "additionalProperties": true
+  },
+  "policy": {
+    "idempotent": false,
+    "submitTimeoutMs": 60000,
+    "pollTimeoutMs": 30000,
+    "deadlineMs": 3600000
+  },
+  "x-billing": {
+    "paid": true,
+    "unit": "unit",
+    "notes": [
+      "按模型和计费时长扣点，详见 usage。"
+    ]
+  },
+  "x-model": "kling-4.0"
+}

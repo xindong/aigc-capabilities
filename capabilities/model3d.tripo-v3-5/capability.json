@@ -2,14 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
   "schemaVersion": 1,
   "id": "model3d.tripo-v3-5",
-  "version": "2",
+  "version": "3",
   "status": "stable",
   "tags": [
     "model3d",
     "3d",
     "tripo3d"
   ],
-  "description": "Tripo3D v3.5（OpenAPI v3 官方直连）：支持文生 3D（text）与图生 3D（image），生成带 PBR 材质的 GLB 模型及渲染预览图。异步任务（带 0–100 进度）；模型下载链接通常 5 分钟内有效（服务端保留 7 天），请及时转存。",
+  "description": "Tripo3D v3.5-20261108（OpenAPI v3 官方直连）：支持文生 3D（text）与图生 3D（image），生成带 PBR 材质的 GLB 模型及渲染预览图。异步任务（带 0–100 进度）；模型下载链接通常 5 分钟内有效（服务端保留 7 天），请及时转存。",
   "config": {
     "BASE_URL": {
       "type": "string",
@@ -26,6 +26,24 @@
   "input": {
     "type": "object",
     "properties": {
+      "auto_size": {
+        "type": "boolean",
+        "description": "按真实世界尺寸自动缩放，单位为米。"
+      },
+      "export_uv": {
+        "type": "boolean",
+        "description": "生成时展开 UV。"
+      },
+      "export_orientation": {
+        "type": "string",
+        "enum": [
+          "+x",
+          "-x",
+          "-y",
+          "+y"
+        ],
+        "description": "导出朝向，后续还有模型处理时建议省略。"
+      },
       "texture": {
         "type": "boolean",
         "default": true,
@@ -46,32 +64,35 @@
         ],
         "description": "贴图质量档位：fast / standard / detailed / extreme。"
       },
+      "texture_version": {
+        "type": "string",
+        "enum": [
+          "v3.5-20260815",
+          "S-v1.0-20261209"
+        ],
+        "description": "独立贴图版本。S 版本只支持 standard。"
+      },
+      "delight": {
+        "type": "boolean",
+        "description": "是否去除参考图的烘焙光照。"
+      },
+      "upscale": {
+        "type": "boolean",
+        "description": "H3.5 在建模前放大低分辨率输入。"
+      },
       "geometry_quality": {
         "type": "string",
         "enum": [
           "standard",
           "detailed"
         ],
-        "description": "几何网格精细度：standard 或 detailed。"
+        "description": "几何质量，detailed 提升面数上限并额外计费。"
       },
       "face_limit": {
         "type": "integer",
         "minimum": 1000,
-        "maximum": 1000000,
-        "description": "可选最大三角面数限制。"
-      },
-      "texture_alignment": {
-        "type": "string",
-        "enum": [
-          "original_image",
-          "geometry"
-        ],
-        "description": "贴图对齐方式：original_image（优先贴合原图）或 geometry（优先贴合几何结构）。"
-      },
-      "negative_prompt": {
-        "type": "string",
-        "maxLength": 1024,
-        "description": "负向提示词（可选）。"
+        "maximum": 5000000,
+        "description": "标准最多 200 万三角面，detailed 最多 500 万。"
       },
       "model_seed": {
         "type": "integer",
@@ -95,6 +116,15 @@
           "prompt"
         ],
         "properties": {
+          "negative_prompt": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "负向提示词，最多 255 字符。"
+          },
+          "image_seed": {
+            "type": "integer",
+            "description": "内部文生图阶段的随机种子。"
+          },
           "prompt": {
             "type": "string",
             "minLength": 1,
@@ -121,20 +151,38 @@
           "file"
         ],
         "properties": {
+          "enable_image_autofix": {
+            "type": "boolean",
+            "description": "生成前尝试修复输入图片。"
+          },
+          "orientation": {
+            "type": "string",
+            "enum": [
+              "default",
+              "align_image"
+            ],
+            "description": "自动定向或对齐输入视角，开启贴图时生效。"
+          },
+          "texture_alignment": {
+            "type": "string",
+            "enum": [
+              "original_image",
+              "geometry"
+            ],
+            "description": "贴图对齐方式：original_image（优先贴合原图）或 geometry（优先贴合几何结构）。"
+          },
           "file": {
             "type": "object",
             "additionalProperties": false,
-            "description": "参考图片对象：传公网 URL（{ url }）或先上传取得的 file_token（{ file_token, type }）。",
+            "required": [
+              "url"
+            ],
+            "description": "保留 file.url 入口。v3 会将该字符串发到 input，可填 URL、上传令牌或同站点图像任务 ID。",
             "properties": {
               "url": {
                 "type": "string",
                 "minLength": 1,
-                "description": "公网可访问的图片 URL。"
-              },
-              "file_token": {
-                "type": "string",
-                "minLength": 1,
-                "description": "通过 Tripo 上传接口获取的 file_token。"
+                "description": "图片 URL、file_token 或有效图像 task_id。"
               },
               "type": {
                 "type": "string",
@@ -144,7 +192,7 @@
                   "jpeg",
                   "webp"
                 ],
-                "description": "图片格式后缀（传 file_token 时建议指定）。"
+                "description": "仅供旧表单使用，v3 自动识别格式。"
               }
             }
           }
@@ -162,22 +210,27 @@
   },
   "rules": [
     {
-      "text": "Tripo OpenAPI v2 已退役，本定义直连 v3 接口（/v3/generation/text-to-model、/v3/generation/image-to-model 与 /v3/tasks/{id}）；texture_quality 仅允许 fast / standard / detailed / extreme（已由 SDK 校验并通过上游探测证实）。",
+      "text": "图生模型使用 v3 的字符串 input。上传令牌或已有任务 ID 也放在 file.url，不能单独传 file.file_token。",
       "fields": [
-        "texture_quality"
+        "file"
+      ],
+      "scenarios": [
+        "image"
       ],
       "enforcedBy": "sdk",
-      "verified": "2026-12-03",
       "evidence": [
-        "https://developers.tripo3d.com",
-        "test/tripo.test.ts"
+        "https://developers.tripo3d.com/en/docs/generation-text-to-model/standard",
+        "https://developers.tripo3d.com/en/docs/generation-image-to-model/standard",
+        "test/vendor-refresh.test.ts"
       ]
     },
     {
-      "text": "生成的 model_url 签名链接通常仅 5 分钟有效，拿到结果后需立即下载或转存到自有对象存储。",
+      "text": "标准几何上限 200 万面，detailed 上限 500 万面。S 贴图仅支持 standard。",
       "enforcedBy": "upstream",
       "evidence": [
-        "https://developers.tripo3d.com"
+        "https://developers.tripo3d.com/en/docs/models-and-versions",
+        "https://developers.tripo3d.com/en/docs/generation-text-to-model/standard",
+        "https://developers.tripo3d.com/en/docs/generation-image-to-model/standard"
       ]
     }
   ],
@@ -268,13 +321,22 @@
         "model": "v3.5-20261108",
         "prompt": "{{input.prompt?}}",
         "negative_prompt": "{{input.negative_prompt?}}",
-        "file": "{{input.file?}}",
+        "input": "{{input.file.url?}}",
+        "image_seed": "{{input.image_seed?}}",
+        "texture_version": "{{input.texture_version?}}",
+        "delight": "{{input.delight?}}",
+        "upscale": "{{input.upscale?}}",
         "texture": "{{input.texture?}}",
         "pbr": "{{input.pbr?}}",
         "texture_quality": "{{input.texture_quality?}}",
         "geometry_quality": "{{input.geometry_quality?}}",
         "face_limit": "{{input.face_limit?}}",
         "texture_alignment": "{{input.texture_alignment?}}",
+        "enable_image_autofix": "{{input.enable_image_autofix?}}",
+        "orientation": "{{input.orientation?}}",
+        "auto_size": "{{input.auto_size?}}",
+        "export_uv": "{{input.export_uv?}}",
+        "export_orientation": "{{input.export_orientation?}}",
         "model_seed": "{{input.model_seed?}}",
         "texture_seed": "{{input.texture_seed?}}"
       }

@@ -2,18 +2,21 @@
 
 # image.qwen-image-3-pro
 
-版本 `2` · 状态 `stable` · 标签 `image` `qwen` `dashscope` `aliyun`
+版本 `3` · 状态 `stable` · 标签 `image` `qwen` `dashscope` `aliyun`
 
-通义千问图像 3.0 Pro（阿里云百炼 DashScope 官方直连）：文生图与图像编辑（通过 messages[].content 组合参考图与指令）。同步返回图片下载链接（24 小时有效，请及时转存）。
+qwen-image-3.0-pro（阿里云百炼 DashScope 直连）：单轮文生图、多图编辑，同步返回下载地址（有效期 24 小时）或 Base64 图片。按出图张数计费。
 
 ## 入参
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `messages` | array | 是 | 单轮用户消息列表（含参考图与提示词）。 |
-| `size` | string (pattern) |  | 输出尺寸，格式为 `宽*高`（注意是星号 `*`，如 `1024*1024`、`2048*1536`）。 |
+| `size` | string (pattern) |  | 输出尺寸，格式为 `宽*高`（注意是星号 `*`，总像素 512²–2048²，宽高比 1:8–8:1）。 |
 | `n` | integer |  | 生成张数 1–6，缺省 1。 |
 | `prompt_extend` | boolean |  | 是否开启智能提示词改写。 |
+| `response_format` | enum: "url" \| "b64_json" |  | 同步图片返回 URL 或 Data URL。 |
+| `prompt_extend_mode` | enum: "direct" \| "agent" |  | 改写策略，开启 prompt_extend 后生效。 |
+| `enable_thinking` | boolean |  | 改写时启用思考，Agent 图生图暂不支持。 |
 | `negative_prompt` | string |  | 反向提示词（不希望出现在画面中的内容）。 |
 | `watermark` | boolean |  | 是否添加水印，本定义缺省 false。 |
 | `seed` | integer |  | 随机种子（0–2147483647）。 |
@@ -36,8 +39,8 @@
 
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
-| size 必须用星号分隔（width*height，如 1024*1024），不能用 x；n 上限为 6（均已由 SDK 校验并通过上游探测证实）。 | 字段 size、n | SDK（提交时校验） | 2026-12-03 |
-| 图生图/编辑时参考图在 content 中的顺序具有语义，建议按引用顺序先放 { image } 再放 { text }。 | 字段 messages | 仅说明 |  |
+| size 必须用星号分隔（width*height，如 1024*1024），不能用 x；n 上限为 6。 | 字段 size、n | SDK（提交时校验） | 2026-12-03 |
+| 只允许 1 段文本和最多 3 张图。按引用顺序先放图片再放指令；agent 改写仅适用于文生图。 | 字段 messages | 上游（可能计费） |  |
 
 ## 错误目录
 
@@ -69,5 +72,6 @@
 
 由开发者自行定义，SDK 原样保留、不解释。
 
+- `x-example`：`{"messages":[{"role":"user","content":[{"text":"一盏素白瓷灯，柔和暖光"}]}],"size":"1024*1024","n":1}`
 - `x-billing`：`{"paid":true,"unit":"image","notes":["按输出图片张数及分辨率档位计费，详见 usage.output_image_count / output_image_type"]}`
 - `x-model`：`"qwen-image-3.0-pro"`

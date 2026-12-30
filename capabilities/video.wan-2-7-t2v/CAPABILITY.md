@@ -2,7 +2,7 @@
 
 # video.wan-2-7-t2v
 
-版本 `2` · 状态 `stable` · 标签 `video` `wan` `dashscope` `aliyun`
+版本 `3` · 状态 `stable` · 标签 `video` `wan` `dashscope` `aliyun`
 
 通义万相 2.7 文生视频（阿里云百炼 DashScope 官方直连）：根据提示词生成 720P/1080P、2–15 秒视频，支持 ratio 比例、同步音频与多镜头叙事。异步任务（提交带 X-DashScope-Async: enable，轮询 GET /tasks/{id}）；视频链接 24 小时有效，请及时转存。
 
@@ -13,12 +13,12 @@
 | `prompt` | string | 是 | 视频画面与运动描述（必填）。 |
 | `negative_prompt` | string |  | 反向提示词（可选）。 |
 | `audio_url` | string |  | 可选参考音频公网 URL。 |
-| `resolution` | enum: "720P" \| "1080P" |  | 输出分辨率档位：720P 或 1080P，缺省 720P。 |
+| `resolution` | enum: "720P" \| "1080P" |  | 输出分辨率档位：720P 或 1080P，本定义保留 720P，官方缺省 1080P。 |
 | `ratio` | enum: "16:9" \| "9:16" \| "1:1" \| "4:3" \| "3:4" |  | 画幅比例，缺省 16:9。 |
 | `duration` | integer |  | 视频时长 2–15 秒，缺省 5。 |
 | `audio` | boolean |  | 是否生成同步音频。 |
 | `prompt_extend` | boolean |  | 是否启用智能提示词改写，缺省 true。 |
-| `shot_type` | enum: "single" \| "multi" |  | 镜头模式：single（单镜头）或 multi（多镜头叙事，需 prompt_extend=true）。 |
+| `shot_type` | enum: "single" \| "multi" |  | 兼容旧表单，镜头结构请直接写入 prompt，勿依赖 shot_type。 |
 | `watermark` | boolean |  | 是否添加水印，本定义缺省 false。 |
 | `seed` | integer |  | 随机种子（0–2147483647）。 |
 
@@ -71,5 +71,6 @@
 
 由开发者自行定义，SDK 原样保留、不解释。
 
+- `x-example`：`{"prompt":"晨雾从茶山上散开","resolution":"720P","ratio":"16:9","duration":5,"audio":false}`
 - `x-billing`：`{"paid":true,"unit":"second","notes":["按分辨率档位与输出时长计费，详见 usage 字段"]}`
 - `x-model`：`"wan2.7-t2v"`

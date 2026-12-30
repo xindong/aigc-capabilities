@@ -1,16 +1,16 @@
 {
   "name": "@miragari/aigc-capabilities",
   "version": "0.3.0",
-  "description": "AIGC 能力定义（直连各家官方接口：火山方舟、OpenAI、Google Gemini、阿里云百炼、可灵、MiniMax、ElevenLabs、Tripo3D、Suno），配合 @miragari/async-exec 使用。AIGC capability definitions for @miragari/async-exec, calling each vendor's official API directly.",
+  "description": "AIGC 能力定义（直连各家服务商接口：火山方舟、OpenAI、Google Gemini、阿里云百炼、可灵、MiniMax、ElevenLabs、Tripo3D、SunoAPI.org），配合 @miragari/async-exec 使用。AIGC capability definitions for @miragari/async-exec, calling each listed provider directly.",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/maoxinxin-xd/aigc-capabilities.git"
+    "url": "git+https://github.com/xindong/aigc-capabilities.git"
   },
-  "homepage": "https://github.com/maoxinxin-xd/aigc-capabilities#readme",
+  "homepage": "https://github.com/xindong/aigc-capabilities#readme",
   "bugs": {
-    "url": "https://github.com/maoxinxin-xd/aigc-capabilities/issues"
+    "url": "https://github.com/xindong/aigc-capabilities/issues"
   },
   "keywords": [
     "aigc",
@@ -69,5 +69,5 @@
     "access": "public",
     "registry": "https://registry.npmjs.org/"
   },
-  "gitHead": "df23998f8360b5f198abe7c5a45584beda6e8001"
+  "gitHead": "8c940e4b6eb22bc6518a57fda2f480be639a637a"
 }

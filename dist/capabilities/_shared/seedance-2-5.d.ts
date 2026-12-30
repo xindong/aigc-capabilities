@@ -11,6 +11,7 @@ export declare const DOCS: {
 };
 export interface SeedanceVariant {
     id: string;
+    version?: string;
     model: string;
     title: string;
     resolutions: string[];
@@ -25,6 +26,8 @@ export interface SeedanceVariant {
         evidence: string[];
     };
 }
+export declare const SEEDANCE_2_6: SeedanceVariant;
+export declare const SEEDANCE_2_6_FLASH: SeedanceVariant;
 export declare const SEEDANCE_2_5: SeedanceVariant;
 export declare const SEEDANCE_2_5_FLASH: SeedanceVariant;
 export declare function seedance25(v: SeedanceVariant): CapabilityDef;

@@ -1,14 +1,14 @@
 /**
- * Seedance 2.5 系列（火山方舟，直连官方接口）的能力定义工厂。
+ * Seedance 2.5 / 2.6 系列（火山方舟，直连官方接口）的能力定义工厂。
  *
  * Seedance 2.5 和 2.5 flash 的接口、参数、任务类型完全相同，只在限制上不同（参考素材数量、分辨率）。
- * 限制不同就是不同的能力（见 skill 的 scenarios.md），这里用一个工厂生成两份定义，各自独立导出 JSON、各自验证。
+ * 限制不同就是不同的能力（见 skill 的 scenarios.md），这里用一个工厂生成各版本的定义，各自独立导出 JSON、各自验证。
  *
- * 官方文档（2026-12-01 更新）：
- *   创建任务  https://ark.volcengine.com/region:cn-beijing/docs/create-video-generation-task-api
- *   查询任务  https://ark.volcengine.com/region:cn-beijing/docs/get-video-generation-task-api
+ * 官方文档：
+ *   创建任务  https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh
+ *   查询任务  https://docs.volcengine.com/docs/ark/get-video-generation-task-api?lang=zh
  *   取消任务  https://ark.volcengine.com/region:cn-beijing/docs/cancel-or-delete-video-generation-tasks-api
- *   2.5 教程  https://ark.volcengine.com/region:cn-beijing/docs/seedance-2-5
+ *   2.5 教程  https://docs.volcengine.com/docs/ark/seedance-2-5-and-2-6?lang=zh
  *   错误码    https://ark.volcengine.com/region:cn-beijing/docs/error-codes
  */
 import { videoOutput } from "./media-output.js";
@@ -17,11 +17,21 @@ import { ARK_BASE_URL, ARK_ERRORS_DOC, BASE_URL_PATTERN } from "./ark.js";
 export { ARK_BASE_URL };
 export const TASKS_PATH = "/contents/generations/tasks";
 export const DOCS = {
-    create: "https://ark.volcengine.com/region:cn-beijing/docs/create-video-generation-task-api",
-    get: "https://ark.volcengine.com/region:cn-beijing/docs/get-video-generation-task-api",
+    create: "https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh",
+    get: "https://docs.volcengine.com/docs/ark/get-video-generation-task-api?lang=zh",
     cancel: "https://ark.volcengine.com/region:cn-beijing/docs/cancel-or-delete-video-generation-tasks-api",
-    guide: "https://ark.volcengine.com/region:cn-beijing/docs/seedance-2-5",
+    guide: "https://docs.volcengine.com/docs/ark/seedance-2-5-and-2-6?lang=zh",
     errors: ARK_ERRORS_DOC,
+};
+export const SEEDANCE_2_6 = {
+    id: "video.seedance-2-6", version: "1", model: "doubao-seedance-2-6-261215", title: "Seedance 2.6",
+    resolutions: ["720p", "1080p", "4k"], maxImages: 30, maxVideos: 10, maxAudios: 10,
+    testFile: "test/vendor-refresh.test.ts",
+};
+export const SEEDANCE_2_6_FLASH = {
+    id: "video.seedance-2-6-flash", version: "1", model: "doubao-seedance-2-6-flash-261215", title: "Seedance 2.6 Flash",
+    resolutions: ["480p", "720p", "1080p"], maxImages: 10, maxVideos: 5, maxAudios: 5,
+    testFile: "test/vendor-refresh.test.ts",
 };
 export const SEEDANCE_2_5 = {
     id: "video.seedance-2-5",
@@ -142,7 +152,7 @@ export function seedance25(v) {
         $schema: CAPABILITY_SCHEMA_URL,
         schemaVersion: 1,
         id: v.id,
-        version: "3",
+        version: v.version ?? "4",
         status: v.verified ? "stable" : "experimental",
         tags: ["video", "seedance", "volcengine"],
         ...(v.verified ? { verified: v.verified } : {}),
@@ -155,7 +165,7 @@ export function seedance25(v) {
                 pattern: BASE_URL_PATTERN,
             },
         },
-        secrets: { ARK_API_KEY: { description: "火山方舟 API Key：方舟控制台 → API Key 管理。账号需先开通该模型（余额 > 200 元或有资源包）。" } },
+        secrets: { ARK_API_KEY: { description: "火山方舟 API Key：方舟控制台 → API Key 管理。账号需先开通该模型（请按控制台核对账户开通条件）。" } },
         input: {
             type: "object",
             properties: {
@@ -377,7 +387,7 @@ export function seedance25(v) {
             {
                 text: "取消只对排队中（queued）的任务有效；运行中的任务无法取消，会继续执行并计费。",
                 enforcedBy: "upstream",
-                evidence: [DOCS.cancel],
+                evidence: [DOCS.cancel, DOCS.get],
             },
             {
                 text: "首帧图片的 role 在官方接口里可以不填，这里要求显式写 role=first_frame，避免和参考图混淆。",
@@ -385,7 +395,11 @@ export function seedance25(v) {
                 enforcedBy: "sdk",
                 evidence: [v.testFile],
             },
-            "暂未纳入：样片模式（draft）、联网搜索工具（tools）、回调（callback_url）、自定义任务超时（execution_expires_after）。需要时作为新字段或新场景加入。",
+            {
+                text: "未开放样片模式、联网搜索、回调和自定义过期时间。账户开通与分辨率计费请以方舟控制台为准。",
+                enforcedBy: "none",
+                evidence: [DOCS.create, "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh"],
+            },
         ],
         errors: [
             { id: "invalid-media", match: { regex: "resource download failed|Error while downloading" }, hint: "参考图片、视频或音频无法下载：检查 URL 是否公网可访问、是否过期，或格式是否符合要求。", nextAction: "fix_input" },
@@ -393,7 +407,7 @@ export function seedance25(v) {
             { id: "sensitive-content", match: { contains: "SensitiveContentDetected" }, hint: "输入或生成内容未通过内容安全审核（错误码里的 Input/Output 指出是输入还是输出）。修改提示词或素材后重试。", nextAction: "fix_input" },
             { id: "task-type-constraint", match: { contains: "TaskTypeConstraint" }, hint: "参数与模型判定的任务类型不兼容：首帧 / 首尾帧、编辑、延长只支持 ratio=adaptive，编辑还要求 duration=-1、待编辑视频 4–30 秒。按报错里的 Issues 修改。", nextAction: "fix_input" },
             { id: "task-type-mismatch", match: { contains: "TaskTypeMismatch" }, hint: "模型按提示词判定的任务类型与所选场景不一致：编辑要写“修改 / 替换 / 删除 / 增加”等编辑意图，延长要写“向前 / 向后延长、续写”，并用 @视频1 指明目标视频。", nextAction: "fix_input" },
-            { id: "model-not-open", match: { contains: "ModelNotOpen" }, hint: "当前账号还没开通该模型：到方舟控制台开通管理开通（Seedance 2.5 系列要求余额 > 200 元或购买资源包）。", nextAction: "ask_user", retryable: false },
+            { id: "model-not-open", match: { contains: "ModelNotOpen" }, hint: "当前账号还没开通该模型：到方舟控制台开通管理开通，并核对地域和账户开通条件。", nextAction: "ask_user", retryable: false },
             { id: "account-overdue", match: { contains: "AccountOverdueError" }, hint: "账号欠费，到火山引擎费用中心充值后再试。", nextAction: "ask_user", retryable: false },
             { id: "rate-limited", match: { status: 429 }, hint: "触发方舟限流（RPM / TPM）。SDK 已按 Retry-After 退避，仍失败请稍后再试或申请提高配额。", nextAction: "wait" },
             { id: "auth", match: { status: [401, 403] }, hint: "API Key 无效或没有权限：检查 ARK_API_KEY，确认 Key 与模型属于同一账号和地域。", nextAction: "ask_user" },

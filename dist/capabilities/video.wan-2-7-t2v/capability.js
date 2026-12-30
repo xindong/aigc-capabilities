@@ -11,7 +11,7 @@ export const wan27T2v = defineCapability({
     $schema: CAPABILITY_SCHEMA_URL,
     schemaVersion: 1,
     id: "video.wan-2-7-t2v",
-    version: "2",
+    version: "3",
     status: "stable",
     tags: ["video", "wan", "dashscope", "aliyun"],
     verified: {
@@ -46,7 +46,7 @@ export const wan27T2v = defineCapability({
                 type: "string",
                 enum: ["720P", "1080P"],
                 default: "720P",
-                description: "输出分辨率档位：720P 或 1080P，缺省 720P。",
+                description: "输出分辨率档位：720P 或 1080P，本定义保留 720P，官方缺省 1080P。",
             },
             ratio: {
                 type: "string",
@@ -66,12 +66,13 @@ export const wan27T2v = defineCapability({
             shot_type: {
                 type: "string",
                 enum: ["single", "multi"],
-                description: "镜头模式：single（单镜头）或 multi（多镜头叙事，需 prompt_extend=true）。",
+                description: "兼容旧表单，镜头结构请直接写入 prompt，勿依赖 shot_type。",
             },
             watermark: { type: "boolean", default: false, description: "是否添加水印，本定义缺省 false。" },
             seed: { type: "integer", minimum: 0, maximum: 2_147_483_647, description: "随机种子（0–2147483647）。" },
         },
     },
+    "x-example": { prompt: "晨雾从茶山上散开", resolution: "720P", ratio: "16:9", duration: 5, audio: false },
     output: videoOutput,
     execution: {
         driver: "http",
