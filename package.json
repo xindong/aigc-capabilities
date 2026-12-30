@@ -1,0 +1,73 @@
+{
+  "name": "@miragari/aigc-capabilities",
+  "version": "0.3.0",
+  "description": "AIGC 能力定义（直连各家官方接口：火山方舟、OpenAI、Google Gemini、阿里云百炼、可灵、MiniMax、ElevenLabs、Tripo3D、Suno），配合 @miragari/async-exec 使用。AIGC capability definitions for @miragari/async-exec, calling each vendor's official API directly.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maoxinxin-xd/aigc-capabilities.git"
+  },
+  "homepage": "https://github.com/maoxinxin-xd/aigc-capabilities#readme",
+  "bugs": {
+    "url": "https://github.com/maoxinxin-xd/aigc-capabilities/issues"
+  },
+  "keywords": [
+    "aigc",
+    "seedream",
+    "seedance",
+    "volcengine",
+    "ark",
+    "openai",
+    "gemini",
+    "dashscope",
+    "qwen",
+    "wan",
+    "kling",
+    "minimax",
+    "elevenlabs",
+    "tripo3d",
+    "suno",
+    "image-generation",
+    "video-generation",
+    "audio-generation",
+    "3d-generation",
+    "async-exec",
+    "capability",
+    "json-schema"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    },
+    "./capabilities/*": "./capabilities/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.tsbuildinfo",
+    "capabilities/README.md",
+    "capabilities/*/capability.json",
+    "capabilities/*/CAPABILITY.md",
+    "capabilities/*/README.md",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@miragari/async-exec": ">=0.3.0 <1.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "gitHead": "df23998f8360b5f198abe7c5a45584beda6e8001"
+}
