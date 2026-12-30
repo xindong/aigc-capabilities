@@ -62,7 +62,17 @@ function responses(id: string): unknown[] {
   throw Error(id);
 }
 
-async function run(address: string, input: unknown, status = 200) {
+function failedPoll(id: string, message: string): unknown {
+  if (id.startsWith("audio.suno")) return { data: { status: "GENERATE_AUDIO_FAILED", errorMessage: message } };
+  if (id.startsWith("video.kling")) return { data: [{ status: "failed", message }] };
+  if (id.startsWith("video.seedance")) return { status: "failed", error: { message } };
+  if (id.startsWith("video.wan")) return { output: { task_status: "FAILED", message } };
+  if (id.startsWith("video.minimax")) return { task: { status: "failed", error: { message } } };
+  if (id.startsWith("model3d.tripo")) return { data: { status: "failed" }, message };
+  throw Error("Missing poll failure response for " + id);
+}
+
+async function run(address: string, input: unknown, status = 200, terminalPoll?: unknown) {
   const id = address.split("#")[0]!;
   const def = get(id);
   const execution = def.execution as any;
@@ -71,6 +81,10 @@ async function run(address: string, input: unknown, status = 200) {
   } } : def;
   const calls: Array<{ url: URL; method?: string; headers: Headers; body: any }> = [];
   const replies = responses(id);
+  if (terminalPoll !== undefined) {
+    assert.equal(replies.length, 3);
+    replies[2] = terminalPoll;
+  }
   const ex = await createExecutor({
     store: new MemoryStore(), secrets: () => key,
     fetch: async (url, init = {}) => {
@@ -109,6 +123,17 @@ async function reject(address: string, input: unknown) {
 }
 
 for (const [id, model] of Object.entries(models)) {
+  if (get(id).completion.mode === "poll") {
+    it(id + " · accepted job fails after a running poll without resubmission", async () => {
+      const [scenario, spec] = Object.entries(get(id).scenarios!)[0]!;
+      const message = "offline processing failure for " + model;
+      const { task, calls } = await run(id + "#" + scenario, spec.example, 200, failedPoll(id, message));
+      assert.deepEqual(calls.map((call) => call.method), ["POST", "GET", "GET"]);
+      assert.equal(task.remoteId, "job");
+      assert.equal(task.status, "failed");
+      assert.ok(task.error?.message.includes(message), JSON.stringify(task.error));
+    });
+  }
   it(id + " · examples, wire model, auth, terminal output, local rejection and no double submit", async () => {
     const def = get(id);
     assert.equal(def.status, "experimental");
