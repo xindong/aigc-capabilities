@@ -2,7 +2,7 @@
 
 # video.wan-2-7-i2v
 
-版本 `2` · 状态 `stable` · 标签 `video` `wan` `dashscope` `aliyun`
+版本 `3` · 状态 `stable` · 标签 `video` `wan` `dashscope` `aliyun`
 
 通义万相 2.7 图生视频（阿里云百炼 DashScope 官方直连）：通过 input.media 传入首帧（及可选尾帧、驱动音频）生成 720P/1080P、2–15 秒视频。异步任务（提交带 X-DashScope-Async: enable，轮询 GET /tasks/{id}）；视频链接 24 小时有效，请及时转存。
 
@@ -12,6 +12,7 @@
 |---|---|---|---|---|
 | `video.wan-2-7-i2v#first_frame` | 首帧图生视频：提供 1 张首帧图（可选 1 段驱动音频）生成视频。 | 从指定首帧图片起拍生成动态视频时用。 | `media` | — |
 | `video.wan-2-7-i2v#first_last_frame` | 首尾帧图生视频：提供首帧图与尾帧图（可选 1 段驱动音频）控制起止画面。 | 需要精准控制视频首帧与尾帧过渡时用。 | `media` | — |
+| `video.wan-2-7-i2v#extend` | 首段视频续写，可附尾帧。 | 基于短片继续生成后续画面。 | `media` | — |
 
 ### first_frame
 
@@ -22,11 +23,11 @@
 | `media` | array | 是 | 1 个 first_frame 图片，可选追加 1 个 driving_audio。 |
 | `prompt` | string |  | 画面运动与镜头描述（可选）。 |
 | `negative_prompt` | string |  | 反向提示词（可选）。 |
-| `resolution` | enum: "720P" \| "1080P" |  | 输出分辨率档位：720P 或 1080P，缺省 720P（画幅自动跟随首帧图）。 |
+| `resolution` | enum: "720P" \| "1080P" |  | 输出分辨率档位：720P 或 1080P，本定义保留 720P，官方缺省 1080P（画幅自动跟随首帧图）。 |
 | `duration` | integer |  | 视频时长 2–15 秒，缺省 5。 |
 | `audio` | boolean |  | 是否生成同步音频。 |
 | `prompt_extend` | boolean |  | 是否启用智能提示词改写，缺省 true。 |
-| `shot_type` | enum: "single" \| "multi" |  | 镜头模式：single（单镜头）或 multi（多镜头叙事，需 prompt_extend=true）。 |
+| `shot_type` | enum: "single" \| "multi" |  | 兼容旧表单，镜头结构请直接写入 prompt，勿依赖 shot_type。 |
 | `watermark` | boolean |  | 是否添加水印，本定义缺省 false。 |
 | `seed` | integer |  | 随机种子（0–2147483647）。 |
 
@@ -61,11 +62,11 @@
 | `media` | array | 是 | 1 个 first_frame + 1 个 last_frame，可选追加 1 个 driving_audio。 |
 | `prompt` | string |  | 画面运动与镜头描述（可选）。 |
 | `negative_prompt` | string |  | 反向提示词（可选）。 |
-| `resolution` | enum: "720P" \| "1080P" |  | 输出分辨率档位：720P 或 1080P，缺省 720P（画幅自动跟随首帧图）。 |
+| `resolution` | enum: "720P" \| "1080P" |  | 输出分辨率档位：720P 或 1080P，本定义保留 720P，官方缺省 1080P（画幅自动跟随首帧图）。 |
 | `duration` | integer |  | 视频时长 2–15 秒，缺省 5。 |
 | `audio` | boolean |  | 是否生成同步音频。 |
 | `prompt_extend` | boolean |  | 是否启用智能提示词改写，缺省 true。 |
-| `shot_type` | enum: "single" \| "multi" |  | 镜头模式：single（单镜头）或 multi（多镜头叙事，需 prompt_extend=true）。 |
+| `shot_type` | enum: "single" \| "multi" |  | 兼容旧表单，镜头结构请直接写入 prompt，勿依赖 shot_type。 |
 | `watermark` | boolean |  | 是否添加水印，本定义缺省 false。 |
 | `seed` | integer |  | 随机种子（0–2147483647）。 |
 
@@ -95,6 +96,41 @@
 }
 ```
 
+### extend
+
+首段视频续写，可附尾帧。
+
+| 字段 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `media` | array | 是 | 1 段 first_clip，可附 1 张 last_frame，不与驱动音频混用。 |
+| `prompt` | string |  | 画面运动与镜头描述（可选）。 |
+| `negative_prompt` | string |  | 反向提示词（可选）。 |
+| `resolution` | enum: "720P" \| "1080P" |  | 输出分辨率档位：720P 或 1080P，本定义保留 720P，官方缺省 1080P（画幅自动跟随首帧图）。 |
+| `duration` | integer |  | 视频时长 2–15 秒，缺省 5。 |
+| `audio` | boolean |  | 是否生成同步音频。 |
+| `prompt_extend` | boolean |  | 是否启用智能提示词改写，缺省 true。 |
+| `shot_type` | enum: "single" \| "multi" |  | 兼容旧表单，镜头结构请直接写入 prompt，勿依赖 shot_type。 |
+| `watermark` | boolean |  | 是否添加水印，本定义缺省 false。 |
+| `seed` | integer |  | 随机种子（0–2147483647）。 |
+
+检查：
+
+- `count` `media`：first_clip 1–1 个
+
+示例：
+
+```json
+{
+  "media": [
+    {
+      "type": "first_clip",
+      "url": "https://example.com/intro.mp4"
+    }
+  ],
+  "duration": 5
+}
+```
+
 ## 密钥
 
 值永远不在定义里，只在发请求时从 SecretProvider 取。
@@ -113,6 +149,7 @@
 
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
+| 续写仅支持 first_clip 和可选 last_frame。 | 场景 extend | SDK（提交时校验） |  |
 | wan2.7-i2v 使用 input.media 数组，必须恰好包含 1 个 first_frame，可选最多 1 个 last_frame 和 1 个 driving_audio（由 SDK count 检查拦截）。 | 字段 media | SDK（提交时校验） | 2026-12-03 |
 
 ## 错误目录

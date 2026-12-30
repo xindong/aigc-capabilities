@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
   "schemaVersion": 1,
   "id": "video.seedance-2-5",
-  "version": "3",
+  "version": "4",
   "status": "stable",
   "tags": [
     "video",
@@ -19,7 +19,7 @@
   },
   "secrets": {
     "ARK_API_KEY": {
-      "description": "火山方舟 API Key：方舟控制台 → API Key 管理。账号需先开通该模型（余额 > 200 元或有资源包）。"
+      "description": "火山方舟 API Key：方舟控制台 → API Key 管理。账号需先开通该模型（请按控制台核对账户开通条件）。"
     }
   },
   "input": {
@@ -1037,7 +1037,7 @@
       "text": "文生、首帧、首尾帧、全模态参考是互斥的几种用法，不能混用（官方：3 种互斥场景）：所以各自是一个场景，content 里允许的 role 各不相同。",
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/create-video-generation-task-api",
+        "https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh",
         "test/seedance.test.ts"
       ]
     },
@@ -1051,7 +1051,7 @@
       ],
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/seedance-2-5",
+        "https://docs.volcengine.com/docs/ark/seedance-2-5-and-2-6?lang=zh",
         "test/seedance.test.ts"
       ]
     },
@@ -1063,7 +1063,7 @@
       ],
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/seedance-2-5",
+        "https://docs.volcengine.com/docs/ark/seedance-2-5-and-2-6?lang=zh",
         "test/seedance.test.ts"
       ]
     },
@@ -1075,7 +1075,7 @@
       ],
       "enforcedBy": "upstream",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/seedance-2-5"
+        "https://docs.volcengine.com/docs/ark/seedance-2-5-and-2-6?lang=zh"
       ]
     },
     {
@@ -1085,14 +1085,14 @@
       ],
       "enforcedBy": "upstream",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/create-video-generation-task-api"
+        "https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh"
       ]
     },
     {
       "text": "不支持直接上传含真人人脸的参考图 / 视频（会被拒：…PrivacyInformation）。可用本账号 30 天内由 Seedance 2.x 生成的含人脸视频、平台预置虚拟人像（asset://）或已授权的真人素材。",
       "enforcedBy": "upstream",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/create-video-generation-task-api",
+        "https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh",
         "https://ark.volcengine.com/region:cn-beijing/docs/error-codes"
       ]
     },
@@ -1100,7 +1100,8 @@
       "text": "取消只对排队中（queued）的任务有效；运行中的任务无法取消，会继续执行并计费。",
       "enforcedBy": "upstream",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/cancel-or-delete-video-generation-tasks-api"
+        "https://ark.volcengine.com/region:cn-beijing/docs/cancel-or-delete-video-generation-tasks-api",
+        "https://docs.volcengine.com/docs/ark/get-video-generation-task-api?lang=zh"
       ]
     },
     {
@@ -1113,7 +1114,14 @@
         "test/seedance.test.ts"
       ]
     },
-    "暂未纳入：样片模式（draft）、联网搜索工具（tools）、回调（callback_url）、自定义任务超时（execution_expires_after）。需要时作为新字段或新场景加入。"
+    {
+      "text": "未开放样片模式、联网搜索、回调和自定义过期时间。账户开通与分辨率计费请以方舟控制台为准。",
+      "enforcedBy": "none",
+      "evidence": [
+        "https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh",
+        "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh"
+      ]
+    }
   ],
   "errors": [
     {
@@ -1161,7 +1169,7 @@
       "match": {
         "contains": "ModelNotOpen"
       },
-      "hint": "当前账号还没开通该模型：到方舟控制台开通管理开通（Seedance 2.5 系列要求余额 > 200 元或购买资源包）。",
+      "hint": "当前账号还没开通该模型：到方舟控制台开通管理开通，并核对地域和账户开通条件。",
       "nextAction": "ask_user",
       "retryable": false
     },

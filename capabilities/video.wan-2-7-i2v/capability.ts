@@ -33,7 +33,7 @@ export const wan27I2v = defineCapability({
   $schema: CAPABILITY_SCHEMA_URL,
   schemaVersion: 1,
   id: "video.wan-2-7-i2v",
-  version: "2",
+  version: "3",
   status: "stable",
   tags: ["video", "wan", "dashscope", "aliyun"],
   verified: {
@@ -79,7 +79,7 @@ export const wan27I2v = defineCapability({
         type: "string",
         enum: ["720P", "1080P"],
         default: "720P",
-        description: "输出分辨率档位：720P 或 1080P，缺省 720P（画幅自动跟随首帧图）。",
+        description: "输出分辨率档位：720P 或 1080P，本定义保留 720P，官方缺省 1080P（画幅自动跟随首帧图）。",
       },
       duration: {
         type: "integer",
@@ -93,7 +93,7 @@ export const wan27I2v = defineCapability({
       shot_type: {
         type: "string",
         enum: ["single", "multi"],
-        description: "镜头模式：single（单镜头）或 multi（多镜头叙事，需 prompt_extend=true）。",
+        description: "兼容旧表单，镜头结构请直接写入 prompt，勿依赖 shot_type。",
       },
       watermark: { type: "boolean", default: false, description: "是否添加水印，本定义缺省 false。" },
       seed: { type: "integer", minimum: 0, maximum: 2_147_483_647, description: "随机种子（0–2147483647）。" },
@@ -157,6 +157,23 @@ export const wan27I2v = defineCapability({
         resolution: "720P",
         duration: 5,
       },
+    },
+    extend: {
+      summary: "首段视频续写，可附尾帧。", when: "基于短片继续生成后续画面。",
+      input: {
+        required: ["media"],
+        properties: {
+          media: {
+            type: "array", minItems: 1, maxItems: 2, description: "1 段 first_clip，可附 1 张 last_frame，不与驱动音频混用。",
+            items: { type: "object", required: ["type", "url"], additionalProperties: false, properties: {
+              type: { enum: ["first_clip", "last_frame"], description: "视频或尾帧。" },
+              url: { type: "string", minLength: 1, description: "视频或图片地址。" },
+            } },
+          },
+        },
+      },
+      checks: [{ kind: "count", field: "media", where: { type: "first_clip" }, min: 1, max: 1, label: "first_clip" }],
+      example: { media: [{ type: "first_clip", url: "https://example.com/intro.mp4" }], duration: 5 },
     },
   },
 
@@ -230,6 +247,7 @@ export const wan27I2v = defineCapability({
   },
 
   rules: [
+    { text: "续写仅支持 first_clip 和可选 last_frame。", scenarios: ["extend"], enforcedBy: "sdk", evidence: [DASHSCOPE_DOCS.wanI2v, "test/vendor-refresh.test.ts"] },
     {
       text: "wan2.7-i2v 使用 input.media 数组，必须恰好包含 1 个 first_frame，可选最多 1 个 last_frame 和 1 个 driving_audio（由 SDK count 检查拦截）。",
       fields: ["media"],

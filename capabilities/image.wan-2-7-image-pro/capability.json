@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
   "schemaVersion": 1,
   "id": "image.wan-2-7-image-pro",
-  "version": "2",
+  "version": "3",
   "status": "stable",
   "tags": [
     "image",
@@ -10,7 +10,7 @@
     "dashscope",
     "aliyun"
   ],
-  "description": "通义万相 2.7 Image Pro（阿里云百炼 DashScope 官方直连）：支持文生图、多图参考编辑与思考模式（thinking_mode），支持 1K/2K/4K 档位或 width*height 尺寸。同步返回图片下载链接（24 小时有效，请及时转存）。",
+  "description": "wan2.7-image-pro（阿里云百炼 DashScope 直连）：单轮文生图、多图编辑，同步返回下载地址，有效期 24 小时。按出图张数计费。",
   "config": {
     "BASE_URL": {
       "type": "string",
@@ -48,6 +48,24 @@
             "content": {
               "type": "array",
               "minItems": 1,
+              "maxItems": 10,
+              "contains": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "文本提示词或编辑指令。"
+                  }
+                }
+              },
               "items": {
                 "anyOf": [
                   {
@@ -95,13 +113,39 @@
       "size": {
         "type": "string",
         "pattern": "^(1K|2K|4K|[1-9][0-9]{2,3}\\*[1-9][0-9]{2,3})$",
-        "description": "输出尺寸：档位 `1K` / `2K` / `4K`，或 `宽*高`（星号分隔，如 `2048*2048`）。"
+        "description": "输出尺寸：档位 `1K` / `2K` / `4K`，或 `宽*高`（星号分隔，如 `2048*2048`）。4K 仅非组图文生图。"
       },
       "n": {
         "type": "integer",
         "minimum": 1,
         "maximum": 4,
         "description": "生成张数 1–4，缺省 1。"
+      },
+      "color_palette": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 10,
+        "description": "指定 3–10 种颜色，占比之和须为 100%。",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hex",
+            "ratio"
+          ],
+          "properties": {
+            "hex": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$",
+              "description": "十六进制色值。"
+            },
+            "ratio": {
+              "type": "string",
+              "pattern": "^(100[.]00|[0-9]{1,2}[.][0-9]{2})%$",
+              "description": "百分比，保留两位小数。"
+            }
+          }
+        }
       },
       "thinking_mode": {
         "type": "boolean",
@@ -122,15 +166,17 @@
   },
   "rules": [
     {
-      "text": "size 支持档位 1K / 2K / 4K 或星号分隔的 width*height（不能使用 x）。实测 1K 输出 1024*1024。",
-      "fields": [
-        "size"
-      ],
-      "enforcedBy": "sdk",
-      "verified": "2026-12-03",
+      "text": "每次输入 0–9 张参考图。思考模式仅在非组图且没有参考图时生效。4K 仅 Pro 非组图文生图可用，编辑最高 2K。",
+      "enforcedBy": "upstream",
       "evidence": [
-        "https://help.aliyun.com/zh/model-studio/wan2-7-image-api-reference",
-        "capabilities/image.wan-2-7-image-pro/fixtures/text2image.json",
+        "https://help.aliyun.com/zh/model-studio/wan-image-generation-and-editing-api-reference"
+      ]
+    },
+    {
+      "text": "独立出图 1–4 张。尺寸档位按型号区分，自定义尺寸使用星号分隔。",
+      "enforcedBy": "sdk",
+      "evidence": [
+        "https://help.aliyun.com/zh/model-studio/wan-image-generation-and-editing-api-reference",
         "test/dashscope.test.ts"
       ]
     }
@@ -226,6 +272,7 @@
         "parameters": {
           "size": "{{input.size?}}",
           "n": "{{input.n?}}",
+          "color_palette": "{{input.color_palette?}}",
           "thinking_mode": "{{input.thinking_mode?}}",
           "watermark": "{{input.watermark?}}",
           "seed": "{{input.seed?}}"
@@ -261,6 +308,20 @@
     "notes": [
       "按张计费，详见 usage.image_count 与 usage.size"
     ]
+  },
+  "x-example": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "一盏素白瓷灯，柔和暖光"
+          }
+        ]
+      }
+    ],
+    "size": "1024*1024",
+    "n": 1
   },
   "x-model": "wan2.7-image-pro"
 }

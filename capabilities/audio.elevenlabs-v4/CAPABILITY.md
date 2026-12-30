@@ -2,9 +2,9 @@
 
 # audio.elevenlabs-v4
 
-版本 `2` · 状态 `stable` · 标签 `audio` `tts` `elevenlabs`
+版本 `3` · 状态 `stable` · 标签 `audio` `tts` `elevenlabs`
 
-ElevenLabs V4 语音合成（官方直连，支持 90+ 语言）：通过 /v1/text-to-speech/{voice_id}/with-timestamps 同步返回 Base64 音频（audio_base64）及逐字符起止时间戳，适合配音、口播与字幕/口型对齐。
+ElevenLabs eleven_v4 语音合成（官方直连，支持 90+ 语言）：通过 /v1/text-to-speech/{voice_id}/with-timestamps 同步返回 Base64 音频（audio_base64）及逐字符起止时间戳，适合配音、口播与字幕/口型对齐。
 
 ## 入参
 
@@ -16,6 +16,7 @@ ElevenLabs V4 语音合成（官方直连，支持 90+ 语言）：通过 /v1/te
 | `language_code` | string (pattern) |  | 可选 ISO 639-1 两位语言码（如 zh、en、ja）。 |
 | `voice_settings` | object |  | 可选音色调节参数。 |
 | `seed` | integer |  | 可选随机种子（0–4294967295），用于提升确定性。 |
+| `apply_text_normalization` | enum: "auto" \| "on" \| "off" |  | 文本规范化策略，缺省 auto。 |
 | `previous_text` | string |  | 前文上下文（不发音，仅用于衔接韵律）。 |
 | `next_text` | string |  | 后文上下文（不发音，仅用于衔接韵律）。 |
 
@@ -37,8 +38,9 @@ ElevenLabs V4 语音合成（官方直连，支持 90+ 语言）：通过 /v1/te
 
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
+| V4 与 V4 Turbo 每次最多 100000 字符。长文本可能超过同步超时，建议分段。 | 字段 text | SDK（提交时校验） |  |
 | 使用 /with-timestamps JSON 端点返回 audio_base64 与字级时间戳；voice_id 会拼入 URL 路径，仅允许字母、数字、下划线和连字符（SDK 预检防止路径注入）。 | 字段 voice_id | SDK（提交时校验） | 2026-12-03 |
-| 根据 /v1/models 元数据，eleven_v4 不支持 style 与 speaker_boost 调节；若传入可能被上游忽略或报错。 | 字段 voice_settings | 上游（可能计费） | 2026-12-03 |
+| 音色调节以模型元数据为准，V4 不支持 style 或 use_speaker_boost。Turbo 未确认的调节项不发送。 | 字段 voice_settings | 上游（可能计费） |  |
 
 ## 错误目录
 
@@ -68,5 +70,6 @@ ElevenLabs V4 语音合成（官方直连，支持 90+ 语言）：通过 /v1/te
 
 由开发者自行定义，SDK 原样保留、不解释。
 
+- `x-example`：`{"voice_id":"example_voice","text":"欢迎收听。","apply_text_normalization":"auto"}`
 - `x-billing`：`{"paid":true,"unit":"character","notes":["按输入文本字符数扣减 ElevenLabs 字符额度"]}`
 - `x-model`：`"eleven_v4"`

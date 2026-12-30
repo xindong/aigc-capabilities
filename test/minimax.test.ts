@@ -1,5 +1,5 @@
 /**
- * MiniMax H3（海螺 3，官方 v2 接口直连）：注册、4 场景边界、轮询真实固件回放与错误处理。
+ * MiniMax H3（海螺 3，官方 v2 接口直连）：注册、5 场景边界、轮询真实固件回放与错误处理。
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -40,10 +40,10 @@ afterEach(() => {
 });
 
 describe("MiniMax H3（海螺 3）", () => {
-  it("注册零警告；4 场景；直连 v2 端点；真实成功/失败固件回放", async () => {
+  it("注册零警告；5 场景；直连 v2 端点；真实成功/失败固件回放", async () => {
     const r = new Executor({ store: new MemoryStore() }).register(minimaxH3);
     assert.deepEqual(r.warnings, []);
-    assert.deepEqual(r.scenarios, ["text", "first_frame", "first_last_frame", "reference"]);
+    assert.deepEqual(r.scenarios, ["text", "first_frame", "last_frame", "first_last_frame", "reference"]);
     assert.equal(minimaxH3.status, "stable");
 
     const okFix = load("video.minimax-h3/fixtures/poll-succeeded.json");

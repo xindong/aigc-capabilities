@@ -6,6 +6,7 @@
 ## 先看这里
 
 - **怎么写能力定义**：SDK 自带的 skill（`npx async-exec skill install` 装到 `.claude/skills/`），按它的工作流和检查清单做。本仓库的约定见 [capabilities/README.md](capabilities/README.md)。
+- **持续维护与下游分发 SOP**：巡检或更新现有 9 大厂商能力先看 [docs/MAINTAINING_VENDORS.md](docs/MAINTAINING_VENDORS.md)；新增官方能力及向 `sky-canvas` / `dsh-sky-canvas` / `cindy-mivo-plugin` 分发同步看 [docs/ADDING_CAPABILITY_AND_DOWNSTREAM_SYNC.md](docs/ADDING_CAPABILITY_AND_DOWNSTREAM_SYNC.md)。
 - **只维护直连各家官方接口的定义。** 网关 / 宿主通道是另一种执行方式：另起能力 id，并放到对应的仓库（如 Cindy 宿主在 async-exec-cindy）。
 - **以官方文档为准**，每条规则写清 `enforcedBy` 和证据（文档链接、测试、脱敏固件）。没真实调用过的能力保持 `experimental`、不写 `verified`。
 - **密钥**：只通过环境变量传入，绝不写进任何文件、测试、固件或提交信息。
@@ -22,6 +23,7 @@
 | `src/index.ts` | 包入口：导出全部能力（只依赖 `@miragari/async-exec/core`，保持可移植） |
 | `test/` | node:test 测试，上游用本地模拟 |
 | `scripts/` | 真实调用脚本（会产生费用） |
+| `docs/` | 自动化持续跟进手册（`MAINTAINING_VENDORS.md`）与新增能力/下游多端分发指南（`ADDING_CAPABILITY_AND_DOWNSTREAM_SYNC.md`） |
 
 ## 命令
 

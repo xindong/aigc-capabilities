@@ -49,7 +49,7 @@ describe("OpenAI GPT Image 2.6：定义", () => {
       assert.deepEqual(r.warnings, []);
       assert.deepEqual(r.secrets, ["OPENAI_API_KEY"]);
       assert.deepEqual(r.config, ["BASE_URL"]);
-      assert.deepEqual(r.scenarios, ["generate", "edit"]);
+      assert.deepEqual(r.scenarios, ["generate", "edit", "markup", "gif", "gif_edit", "svg", "svg_edit"]);
       assert.equal(def.config!.BASE_URL!.default, OPENAI_BASE_URL);
       assert.equal(def.status, "stable");
       assert.equal(def.verified?.date, "2026-12-03");

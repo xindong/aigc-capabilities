@@ -1,0 +1,317 @@
+{
+  "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
+  "schemaVersion": 1,
+  "id": "image.qwen-image-3",
+  "version": "1",
+  "status": "experimental",
+  "tags": [
+    "image",
+    "qwen",
+    "dashscope",
+    "aliyun"
+  ],
+  "description": "qwen-image-3.0（阿里云百炼 DashScope 直连）：单轮文生图、多图编辑，同步返回下载地址（有效期 24 小时）或 Base64 图片。按出图张数计费。",
+  "config": {
+    "BASE_URL": {
+      "type": "string",
+      "default": "https://dashscope.aliyuncs.com/api/v1",
+      "pattern": "^https?://[^\\s?#]*[^/\\s?#]$",
+      "description": "阿里云百炼 DashScope API 的 base URL（含 /api/v1，不带结尾斜杠）。新加坡地域可覆盖为 https://dashscope-intl.aliyuncs.com/api/v1。"
+    }
+  },
+  "secrets": {
+    "DASHSCOPE_API_KEY": {
+      "description": "阿里云百炼 DashScope API Key（Bearer token），注意北京与新加坡地域密钥不通用。"
+    }
+  },
+  "input": {
+    "type": "object",
+    "required": [
+      "messages"
+    ],
+    "properties": {
+      "messages": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "role",
+            "content"
+          ],
+          "properties": {
+            "role": {
+              "const": "user"
+            },
+            "content": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "contains": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "文本提示词或图像编辑指令。"
+                  }
+                }
+              },
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "image"
+                    ],
+                    "properties": {
+                      "image": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "参考图片公网 URL 或 Base64 data URL。"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "text"
+                    ],
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "文本提示词或图像编辑指令。"
+                      }
+                    }
+                  }
+                ]
+              },
+              "description": "内容列表：文生图传 [{ text }]；图生图/编辑建议先按顺序放参考图 { image }，再放指令 { text }。"
+            }
+          }
+        },
+        "description": "单轮用户消息列表（含参考图与提示词）。"
+      },
+      "size": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{2,3}\\*[1-9][0-9]{2,3}$",
+        "description": "输出尺寸，格式为 `宽*高`（注意是星号 `*`，总像素 512²–2048²，宽高比 1:8–8:1）。"
+      },
+      "n": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 6,
+        "description": "生成张数 1–6，缺省 1。"
+      },
+      "prompt_extend": {
+        "type": "boolean",
+        "description": "是否开启智能提示词改写。"
+      },
+      "response_format": {
+        "type": "string",
+        "enum": [
+          "url",
+          "b64_json"
+        ],
+        "description": "同步图片返回 URL 或 Data URL。"
+      },
+      "prompt_extend_mode": {
+        "type": "string",
+        "enum": [
+          "direct",
+          "agent"
+        ],
+        "description": "改写策略，开启 prompt_extend 后生效。"
+      },
+      "enable_thinking": {
+        "type": "boolean",
+        "description": "改写时启用思考，Agent 图生图暂不支持。"
+      },
+      "negative_prompt": {
+        "type": "string",
+        "description": "反向提示词（不希望出现在画面中的内容）。"
+      },
+      "watermark": {
+        "type": "boolean",
+        "default": false,
+        "description": "是否添加水印，本定义缺省 false。"
+      },
+      "seed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647,
+        "description": "随机种子（0–2147483647）。"
+      }
+    }
+  },
+  "rules": [
+    {
+      "text": "size 必须用星号分隔（width*height，如 1024*1024），不能用 x；n 上限为 6。",
+      "fields": [
+        "size",
+        "n"
+      ],
+      "enforcedBy": "sdk",
+      "evidence": [
+        "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference",
+        "test/vendor-refresh.test.ts"
+      ]
+    },
+    {
+      "text": "只允许 1 段文本和最多 3 张图。按引用顺序先放图片再放指令；agent 改写仅适用于文生图。",
+      "fields": [
+        "messages"
+      ],
+      "enforcedBy": "upstream",
+      "evidence": [
+        "https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference"
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "id": "invalid-image",
+      "match": {
+        "regex": "URL hostname cannot be resolved|Failed to download image|Failed to establish a new connection|InvalidURL"
+      },
+      "hint": "参考图片或媒体 URL 无法下载：检查链接是否公网可访问、是否过期或域名拼写错误。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "content-safety",
+      "match": {
+        "regex": "DataInspectionFailed|InputDataInspectionFailed|OutputDataInspectionFailed"
+      },
+      "hint": "输入或输出未通过阿里云内容安全审核。修改提示词或参考素材后再试。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "invalid-parameter",
+      "match": {
+        "contains": "InvalidParameter"
+      },
+      "hint": "请求参数不合法：检查 size（使用星号 width*height）、duration、n 或图片格式限制。",
+      "nextAction": "fix_input"
+    },
+    {
+      "id": "account-overdue",
+      "match": {
+        "regex": "Arrearage|AllocationQuota\\.FreeTierOnly"
+      },
+      "hint": "阿里云百炼账户欠费或免费额度已用尽：请到控制台充值或开通按量付费。",
+      "nextAction": "ask_user",
+      "retryable": false
+    },
+    {
+      "id": "rate-limited",
+      "match": {
+        "status": 429
+      },
+      "hint": "触发百炼限流（Throttling）。SDK 已退避重试，仍失败请稍后再试或提高配额。",
+      "nextAction": "wait"
+    },
+    {
+      "id": "auth",
+      "match": {
+        "status": [
+          401,
+          403
+        ]
+      },
+      "hint": "DASHSCOPE_API_KEY 无效、过期或无权访问该模型：检查百炼控制台 API Key 与地域（北京/新加坡密钥不通用）。",
+      "nextAction": "ask_user"
+    },
+    {
+      "id": "outcome-unknown",
+      "match": {
+        "status": [
+          500,
+          502,
+          503,
+          504
+        ]
+      },
+      "hint": "结果不明：任务可能已受理并计费。不要自动重发，请到百炼控制台核对任务状态后再用 resolve() 结单。"
+    }
+  ],
+  "execution": {
+    "driver": "http",
+    "submit": {
+      "method": "POST",
+      "url": "{{config.BASE_URL}}/services/aigc/multimodal-generation/generation",
+      "headers": {
+        "Authorization": "Bearer {{secret.DASHSCOPE_API_KEY}}"
+      },
+      "body": {
+        "model": "qwen-image-3.0",
+        "input": {
+          "messages": "{{input.messages}}"
+        },
+        "parameters": {
+          "size": "{{input.size?}}",
+          "n": "{{input.n?}}",
+          "prompt_extend": "{{input.prompt_extend?}}",
+          "response_format": "{{input.response_format?}}",
+          "prompt_extend_mode": "{{input.prompt_extend_mode?}}",
+          "enable_thinking": "{{input.enable_thinking?}}",
+          "negative_prompt": "{{input.negative_prompt?}}",
+          "watermark": "{{input.watermark?}}",
+          "seed": "{{input.seed?}}"
+        }
+      }
+    }
+  },
+  "completion": {
+    "mode": "sync"
+  },
+  "output": {
+    "type": "object",
+    "required": [
+      "output"
+    ],
+    "properties": {
+      "output": {
+        "type": "object",
+        "description": "百炼返回的多模态内容。"
+      }
+    },
+    "additionalProperties": true
+  },
+  "policy": {
+    "idempotent": false,
+    "submitTimeoutMs": 180000,
+    "deadlineMs": 200000,
+    "maxSubmitAttempts": 3
+  },
+  "x-billing": {
+    "paid": true,
+    "unit": "image",
+    "notes": [
+      "按输出图片张数及分辨率档位计费，详见 usage.output_image_count / output_image_type"
+    ]
+  },
+  "x-example": {
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {
+            "text": "一盏素白瓷灯，柔和暖光"
+          }
+        ]
+      }
+    ],
+    "size": "1024*1024",
+    "n": 1
+  },
+  "x-model": "qwen-image-3.0"
+}

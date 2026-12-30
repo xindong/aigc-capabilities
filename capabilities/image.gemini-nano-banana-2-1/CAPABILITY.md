@@ -2,7 +2,7 @@
 
 # image.gemini-nano-banana-2-1
 
-版本 `2` · 状态 `experimental` · 标签 `image` `gemini` `google`
+版本 `3` · 状态 `experimental` · 标签 `image` `gemini` `google`
 
 Gemini Nano Banana 2.1（Google Gemini API 标准协议，Flash 级速度与成本的生图与多图编辑，支持 1K/2K/4K 与超宽/超长比例）：基于 generateContent 接口完成文生图、图生图与多轮对话编辑。支持分辨率档位 1K / 2K / 4K，同步返回 candidates[].content.parts[].inlineData（Base64）。
 
@@ -34,7 +34,7 @@ Gemini Nano Banana 2.1（Google Gemini API 标准协议，Flash 级速度与成�
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
 | API Key 通过请求头 x-goog-api-key 传递，不拼接在 URL query 中；BASE_URL 默认指向 Google 官方 Gemini Developer API，走兼容代理时可覆盖 BASE_URL。 | 全部 | SDK（提交时校验） |  |
-| imageConfig.aspectRatio 仅允许 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 / 1:8 / 8:1，imageConfig.imageSize 仅允许 1K / 2K / 4K（Pro 实测不支持 512）；inlineData.data 必须是纯 Base64（不带 data:image/...;base64, 前缀）。 | 字段 contents、generationConfig | SDK（提交时校验） |  |
+| imageConfig.aspectRatio 仅允许 1:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 / 1:8 / 8:1，imageConfig.imageSize 仅允许 1K / 2K / 4K；inlineData.data 拒绝 data URI 前缀，编码内容由上游检查。 | 字段 contents、generationConfig | SDK（提交时校验） |  |
 | 如果触发安全拦截，上游可能仍返回 HTTP 200 但 candidates[0].finishReason 为 SAFETY / IMAGE_SAFETY 且不含 inlineData 图片分片，调用方应检查 finishReason 与 parts。 | 全部 | 上游（可能计费） |  |
 
 ## 错误目录
@@ -54,5 +54,6 @@ Gemini Nano Banana 2.1（Google Gemini API 标准协议，Flash 级速度与成�
 
 由开发者自行定义，SDK 原样保留、不解释。
 
+- `x-example`：`{"contents":[{"role":"user","parts":[{"text":"画一枚蓝色珐琅山峰徽章"}]}],"generationConfig":{"responseModalities":["IMAGE"],"imageConfig":{"aspectRatio":"1:1","imageSize":"1K"}}}`
 - `x-billing`：`{"paid":true,"unit":"token","notes":["按输入文本/图像 token、思考 token 与输出图像 token 计费，详见 usageMetadata"]}`
 - `x-model`：`"gemini-nano-banana-2.1"`

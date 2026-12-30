@@ -2,14 +2,14 @@
   "$schema": "https://raw.githubusercontent.com/maoxinxin-xd/async-exec/main/schema/capability.schema.json",
   "schemaVersion": 1,
   "id": "image.seedream-5-pro",
-  "version": "3",
+  "version": "4",
   "status": "stable",
   "tags": [
     "image",
     "seedream",
     "volcengine"
   ],
-  "description": "Seedream 5.0 pro（火山方舟，直连官方接口）：文生图、图生图、多图（最多 10 张）融合、图层拆分（1 张底图 + 最多 16 个透明图层）、图生透明 RGBA。交互编辑（在图上标注，或在 prompt 里用坐标 / 框选描述位置）不需要额外字段。同步返回；图片链接 24 小时有效，请及时转存。",
+  "description": "Seedream 5.0 Pro（火山方舟，直连官方接口）：文生图、图生图、多图（最多 10 张）融合、图层拆分（1 张底图 + 最多 16 个透明图层）、图生透明 RGBA。交互编辑（在图上标注，或在 prompt 里用坐标 / 框选描述位置）不需要额外字段。同步返回；图片链接 24 小时有效，请及时转存。",
   "config": {
     "BASE_URL": {
       "type": "string",
@@ -20,7 +20,7 @@
   },
   "secrets": {
     "ARK_API_KEY": {
-      "description": "火山方舟 API Key：方舟控制台 → API Key 管理。账号需先在开通管理里开通 Seedream 5.0 pro。"
+      "description": "火山方舟 API Key：方舟控制台 → API Key 管理。账号需先在开通管理里开通 Seedream 5.0 系列。"
     }
   },
   "input": {
@@ -36,7 +36,7 @@
               "standard",
               "fast"
             ],
-            "description": "standard（缺省）：质量更高、耗时较长；fast：更快，效果略低。"
+            "description": "缺省 standard，可选 fast 快速优化。"
           }
         }
       },
@@ -91,7 +91,7 @@
           "size": {
             "type": "string",
             "pattern": "^(1K|1\\.5K|2K|[1-9][0-9]{1,4}x[1-9][0-9]{1,4})$",
-            "description": "输出尺寸，两种写法不可混用：档位 `1K` / `1.5K` / `2K`（推荐，缺省 2K；在 prompt 里描述宽高比或用途，由模型决定具体宽高），或 `宽x高` 像素（总像素 1280x720–约 4.62M，宽高比 1/16–16）。5.0 pro 没有 4K。"
+            "description": "输出尺寸，两种写法不可混用：档位 `1K` / `1.5K` / `2K`（推荐，缺省 2K；在 prompt 里描述宽高比或用途，由模型决定具体宽高），或 `宽x高` 像素（总像素 1280x720–约 4.62M，宽高比 1/16–16）。5.0 系列没有 4K。"
           },
           "output_format": {
             "type": "string",
@@ -178,7 +178,7 @@
     },
     "rgba": {
       "summary": "图生透明：以 1 张带透明通道的图为输入，输出带透明通道的 PNG（RGBA）。",
-      "when": "要得到透明背景的图（贴纸、图标、抠好的素材）时用。5.0 pro 不支持纯文生 RGBA：必须给恰好 1 张本身带透明通道的参考图。",
+      "when": "要得到透明背景的图（贴纸、图标、抠好的素材）时用。5.0 系列不支持纯文生 RGBA：必须给恰好 1 张本身带透明通道的参考图。",
       "fixed": {
         "background": "transparent"
       },
@@ -210,7 +210,7 @@
           "size": {
             "type": "string",
             "pattern": "^(1K|1\\.5K|2K|[1-9][0-9]{1,4}x[1-9][0-9]{1,4})$",
-            "description": "输出尺寸，两种写法不可混用：档位 `1K` / `1.5K` / `2K`（推荐，缺省 2K；在 prompt 里描述宽高比或用途，由模型决定具体宽高），或 `宽x高` 像素（总像素 1280x720–约 4.62M，宽高比 1/16–16）。5.0 pro 没有 4K。"
+            "description": "输出尺寸，两种写法不可混用：档位 `1K` / `1.5K` / `2K`（推荐，缺省 2K；在 prompt 里描述宽高比或用途，由模型决定具体宽高），或 `宽x高` 像素（总像素 1280x720–约 4.62M，宽高比 1/16–16）。5.0 系列没有 4K。"
           },
           "output_format": {
             "type": "string",
@@ -245,12 +245,12 @@
       "text": "图片生成、图层拆分（layer_decomposition=true）、图生透明（background=transparent）字段规则各不相同：图层拆分不能传 background（官方：传入将报错），图生透明只能 1 张图、只能 png。所以拆成三个场景，开关由 SDK 固定传入，调用方不能自己带。",
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api",
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh",
         "test/seedream-pro.test.ts"
       ]
     },
     {
-      "text": "图片生成最多 10 张参考图；size 用档位 1K / 1.5K / 2K，或 宽x高（总像素 921600–4624220、宽高比 1/16–16），两种写法不可混用。5.0 pro 没有 4K，图片生成也没有 auto。",
+      "text": "图片生成最多 10 张参考图；size 用档位 1K / 1.5K / 2K，或 宽x高（总像素 921600–4624220、宽高比 1/16–16），两种写法不可混用。5.0 系列没有 4K，图片生成也没有 auto。",
       "scenarios": [
         "generate",
         "rgba"
@@ -261,7 +261,7 @@
       ],
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api",
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh",
         "test/seedream-pro.test.ts"
       ]
     },
@@ -276,7 +276,7 @@
       ],
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api",
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh",
         "test/seedream-pro.test.ts"
       ]
     },
@@ -290,21 +290,21 @@
       ],
       "enforcedBy": "upstream",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api"
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh"
       ]
     },
     {
-      "text": "图层拆分任一图层生成失败，整个请求失败（不支持部分成功）；提示词要求的图层数超过上限（5.0 pro 为 16 层）时，部分图层信息可能丢失。",
+      "text": "图层拆分任一图层生成失败，整个请求失败（不支持部分成功）；提示词要求的图层数超过上限（5.0 系列为 16 层）时，部分图层信息可能丢失。",
       "scenarios": [
         "layers"
       ],
       "enforcedBy": "upstream",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api"
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh"
       ]
     },
     {
-      "text": "5.0 pro 不支持文生 RGBA：图生透明必须恰好 1 张参考图，且这张图本身必须带透明通道（SDK 无法检查图片内容，由上游校验）。",
+      "text": "5.0 系列不支持文生 RGBA：图生透明必须恰好 1 张参考图，且这张图本身必须带透明通道（SDK 无法检查图片内容，由上游校验）。",
       "scenarios": [
         "rgba"
       ],
@@ -313,7 +313,7 @@
       ],
       "enforcedBy": "upstream",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api"
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh"
       ]
     },
     {
@@ -326,7 +326,7 @@
       ],
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api",
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh",
         "test/seedream-pro.test.ts"
       ]
     },
@@ -337,7 +337,7 @@
       ],
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api",
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh",
         "test/seedream-pro.test.ts"
       ]
     },
@@ -345,7 +345,7 @@
       "text": "组图（sequential_image_generation*）、流式（stream）仅 Seedream 4.0 支持，layer_decomposition_options 仅 Seedream 5.5 支持：这些字段不在任何场景里，传了会被本地拒绝。未声明的其他字段同样拒绝，避免上游静默忽略后“以为生效”。",
       "enforcedBy": "sdk",
       "evidence": [
-        "https://ark.volcengine.com/region:cn-beijing/docs/image-generation-api",
+        "https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh",
         "test/seedream-pro.test.ts"
       ]
     }
@@ -380,7 +380,7 @@
       "match": {
         "contains": "ModelNotOpen"
       },
-      "hint": "当前账号还没开通 Seedream 5.0 pro：到方舟控制台的开通管理里开通后再试。",
+      "hint": "当前账号还没开通 Seedream 5.0 系列：到方舟控制台的开通管理里开通后再试。",
       "nextAction": "ask_user",
       "retryable": false
     },

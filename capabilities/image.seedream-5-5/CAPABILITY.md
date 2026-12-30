@@ -2,9 +2,9 @@
 
 # image.seedream-5-5
 
-版本 `2` · 状态 `stable` · 标签 `image` `seedream` `volcengine`
+版本 `3` · 状态 `stable` · 标签 `image` `seedream` `volcengine`
 
-Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文生图、图生图/多图（≤10 张）融合、图层拆分（支持 5.5 专属 layer_decomposition_options 精细控制最大层数与文字识别）与图生透明 RGBA。同步返回；图片链接 24 小时有效，请及时转存。
+Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文生图、图生图/多图（≤10 张）融合、图层拆分（支持 5.5 专属 layer_decomposition_options 精细控制最大层数与文字识别）与文生或图生透明 RGBA。同步返回；图片链接 24 小时有效，请及时转存。
 
 ## 场景
 
@@ -12,7 +12,7 @@ Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文�
 |---|---|---|---|---|
 | `image.seedream-5-5#generate` | 图片生成：文生图、单图生图、多图（最多 10 张）融合。 | 凭文字生成新图或基于 1–10 张参考图重绘/融合时用；图层拆分用 layers，透明背景输出用 rgba。 | `prompt` | — |
 | `image.seedream-5-5#layers` | 图层拆分：把一张图拆成底图 + 多个透明 PNG 图层，支持 5.5 专属 layer_decomposition_options。 | 需要把现成图片拆成可编辑独立图层，并按需控制最大图层数或文字识别时用。 | `image` | `layer_decomposition: true` |
-| `image.seedream-5-5#rgba` | 图生透明：输出带透明通道的 PNG（RGBA）。 | 需要透明背景素材（贴纸、图标、抠图主体）时用。 | `prompt` `image` | `background: "transparent"` |
+| `image.seedream-5-5#rgba` | 文生或图生透明：输出带透明通道的 PNG（RGBA）。 | 需要透明背景素材（贴纸、图标、抠图主体）时用。 | `prompt` | `background: "transparent"` |
 
 ### generate
 
@@ -26,19 +26,19 @@ Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文�
 | `safety_identifier` | string (pattern) |  | 终端用户固定标识（≤64 个可见 ASCII 字符，建议传哈希值）。 |
 | `prompt` | string | 是 | 提示词（必填）。 |
 | `image` | string \| array |  | 参考图（公网 URL 或 data URL），最多 10 张；不传即文生图。 |
-| `size` | string (pattern) |  | 输出尺寸：档位 1K / 1.5K / 2K / 4K 或 宽x高 像素。 |
-| `output_format` | enum: "png" \| "jpeg" |  | 输出格式，缺省 jpeg。 |
+| `size` | string (pattern) |  | 输出尺寸：档位 1K / 1.5K / 2K 或 宽x高 像素（921600–8294400，4K UHD 请写 3840x2160）。 |
+| `output_format` | enum: "png" \| "jpeg" |  | 输出格式，缺省 png。 |
 
 检查：
 
-- `pixelArea` `size`：像素 921600–16777216，宽高比 0.0625–16
+- `pixelArea` `size`：像素 921600–8294400，宽高比 0.0625–16
 
 示例：
 
 ```json
 {
   "prompt": "一只极简风格的陶瓷小猫摆件放在木桌上，柔和自然光",
-  "size": "2K"
+  "size": "3840x2160"
 }
 ```
 
@@ -54,8 +54,8 @@ Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文�
 | `safety_identifier` | string (pattern) |  | 终端用户固定标识（≤64 个可见 ASCII 字符，建议传哈希值）。 |
 | `prompt` | string |  | 可选拆分元素说明。 |
 | `image` | string \| array | 是 | 必须恰好 1 张输入图（png/jpeg）。 |
-| `size` | enum: "1K" \| "1.5K" \| "2K" \| "4K" \| "auto" |  | 档位 1K / 1.5K / 2K / 4K 或 auto（缺省）。 |
-| `output_format` | enum: "png" \| "jpeg" |  | 底图格式，缺省 jpeg；图层恒为 png。 |
+| `size` | enum: "1K" \| "1.5K" \| "2K" \| "auto" |  | 档位 1K / 1.5K / 2K 或 auto（缺省）。 |
+| `output_format` | enum: "png" \| "jpeg" |  | 底图格式，缺省 png；图层恒为 png。 |
 | `layer_decomposition_options` | object |  | Seedream 5.5 专属图层拆分选项。 |
 
 示例：
@@ -74,7 +74,7 @@ Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文�
 
 ### rgba
 
-图生透明：输出带透明通道的 PNG（RGBA）。
+文生或图生透明：输出带透明通道的 PNG（RGBA）。
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
@@ -83,13 +83,13 @@ Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文�
 | `watermark` | boolean |  | 是否在右下角加“AI 生成”水印，本定义缺省 false。 |
 | `safety_identifier` | string (pattern) |  | 终端用户固定标识（≤64 个可见 ASCII 字符，建议传哈希值）。 |
 | `prompt` | string | 是 | 提示词（必填）。 |
-| `image` | string \| array | 是 | 必须恰好 1 张带透明通道的输入图。 |
+| `image` | string \| array |  | 可选 1–10 张参考图，省略时文生透明。 |
 | `size` | string (pattern) |  | 输出尺寸档位或 宽x高 像素。 |
 | `output_format` | enum: "png" |  | 透明输出仅支持 png。 |
 
 检查：
 
-- `pixelArea` `size`：像素 921600–16777216，宽高比 0.0625–16
+- `pixelArea` `size`：像素 921600–8294400，宽高比 0.0625–16
 
 示例：
 
@@ -119,6 +119,7 @@ Seedream 5.5（火山方舟，直连官方接口，最新旗舰生图）：文�
 
 | 规则 | 范围 | 谁保证 | 验证 |
 |---|---|---|---|
+| 生成和 RGBA 支持 1K、1.5K、2K 或自定义 921600–8294400 像素，4K UHD 用 3840x2160。RGBA 可不传图，最多 10 张。拆层只允许档位或 auto。 | 全部 | SDK（提交时校验） |  |
 | Seedream 5.5 支持 layer_decomposition_options（仅 layers 场景），不支持 4.0 的组图（sequential_image_generation*）与流式（stream）。 | 全部 | SDK（提交时校验） | 2026-12-03 |
 
 ## 错误目录
